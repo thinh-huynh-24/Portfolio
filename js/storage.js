@@ -176,22 +176,27 @@ export async function loadAllPortfolioState({
         .select("key, data")
         .in("key", [PROJECTS_KEY, PROFILE_DATA_KEY, PLAYLIST_KEY]);
 
-      if (!error && Array.isArray(data)) {
+      if (error) {
+        console.warn("Supabase loadAllPortfolioState error:", error.message);
+      } else if (Array.isArray(data)) {
         const map = new Map(data.map((row) => [row.key, row.data]));
+        const hasProjects = map.has(PROJECTS_KEY);
+        const hasProfile = map.has(PROFILE_DATA_KEY);
+        const hasPlaylist = map.has(PLAYLIST_KEY);
         const p = map.get(PROJECTS_KEY);
         const pf = map.get(PROFILE_DATA_KEY);
         const pl = map.get(PLAYLIST_KEY);
         return {
           projects:
-            Array.isArray(p) && p.length > 0
+            hasProjects && Array.isArray(p)
               ? p
               : structuredClone(fallbackProjects),
           profile:
-            pf && pf.about && pf.journey
+            hasProfile && pf && pf.about && pf.journey
               ? pf
               : structuredClone(fallbackProfile),
           playlist:
-            Array.isArray(pl) && pl.length > 0
+            hasPlaylist && Array.isArray(pl)
               ? pl
               : structuredClone(fallbackPlaylist),
         };
@@ -209,7 +214,7 @@ export async function loadAllPortfolioState({
 
 export async function loadSavedProjects(fallbackProjects) {
   const saved = await loadState(PROJECTS_KEY);
-  if (Array.isArray(saved) && saved.length > 0) return saved;
+  if (Array.isArray(saved)) return saved;
   return structuredClone(fallbackProjects);
 }
 
@@ -229,7 +234,7 @@ export async function saveProfileDataToDB(profileData) {
 
 export async function loadSavedPlaylist(fallbackList) {
   const saved = await loadState(PLAYLIST_KEY);
-  if (Array.isArray(saved) && saved.length > 0) return saved;
+  if (Array.isArray(saved)) return saved;
   return structuredClone(fallbackList);
 }
 

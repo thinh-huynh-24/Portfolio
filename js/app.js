@@ -5,14 +5,14 @@ import {
   CAREER_JOURNEY,
   PROJECT_TABS,
   PROJECTS,
-} from "./data.js";
+} from "./data.js?v=2";
 import {
   loadAllPortfolioState,
   saveProjectsToDB,
   saveProfileDataToDB,
   savePlaylistToDB,
   extractYouTubeId,
-} from "./storage.js";
+} from "./storage.js?v=2";
 import { initAdminEditor, sanitizeRichHtml } from "./editor.js";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js";
 
@@ -912,6 +912,11 @@ function renderProjects() {
     activeTab === "all"
       ? currentProjects
       : currentProjects.filter((p) => p.category === activeTab);
+
+  if (filtered.length === 0) {
+    projectsGridEl.innerHTML = `<div class="form-hint-box" style="grid-column: 1 / -1; text-align: center; padding: 32px;">ARCHIVE // NO PROJECTS YET</div>`;
+    return;
+  }
 
   projectsGridEl.innerHTML = filtered
     .map((project, idx) => {
