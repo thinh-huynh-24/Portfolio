@@ -110,6 +110,8 @@ export function initAdminEditor({
   const edVideoFileInput = document.getElementById("edVideoFileInput");
   const edVideoUrlInput = document.getElementById("edVideoUrlInput");
   const edAddUrlBtn = document.getElementById("edAddUrlBtn");
+  const edMediaDropzone = document.getElementById("edMediaDropzone");
+  const edDropzoneText = document.getElementById("edDropzoneText");
   const edMediaList = document.getElementById("edMediaList");
 
   // Rich Text Editor
@@ -438,6 +440,77 @@ export function initAdminEditor({
     }
     edVideoUrlInput.value = "";
     renderMediaList();
+  });
+
+  async function handleDroppedFiles(fileList) {
+    const files = Array.from(fileList || []).filter(
+      (f) => f.type.startsWith("image/") || f.type.startsWith("video/")
+    );
+    if (!files.length) return;
+
+    const defaultMsg = "↓ KÉO THẢ ẢNH HOẶC VIDEO TỪ THƯ MỤC VÀO ĐÂY ĐỂ TẢI LÊN";
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const isVideo = file.type.startsWith("video/");
+        if (edDropzoneText) {
+          edDropzoneText.textContent = `ĐANG TẢI LÊN ${i + 1} / ${files.length}: ${file.name}...`;
+        }
+        const uploadedUrl = await uploadMediaFile(file, isVideo ? "video" : "image");
+        editorMedia.push({
+          type: isVideo ? "video" : "image",
+          src: uploadedUrl,
+          caption: file.name.replace(/\.[^.]+$/, ""),
+        });
+        renderMediaList();
+      }
+    } catch (err) {
+      alert(err.message || "Lỗi tải tệp lên.");
+    } finally {
+      if (edDropzoneText) edDropzoneText.textContent = defaultMsg;
+    }
+  }
+
+  // Clicking dropzone opens image picker too
+  edMediaDropzone?.addEventListener("click", () => edImageFileInput?.click());
+
+  // Drag & Drop external files from Windows Explorer into dropzone or media list
+  const fileDropTargets = [edMediaDropzone, edMediaList].filter(Boolean);
+  fileDropTargets.forEach((zone) => {
+    zone.addEventListener("dragover", (e) => {
+      if (draggedMediaIdx !== null) return;
+      if (!e.dataTransfer?.types?.includes("Files")) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+      edMediaDropzone?.classList.add("is-file-dragover");
+    });
+
+    zone.addEventListener("dragleave", (e) => {
+      if (draggedMediaIdx !== null) return;
+      if (!zone.contains(e.relatedTarget)) {
+        edMediaDropzone?.classList.remove("is-file-dragover");
+      }
+    });
+
+    zone.addEventListener("drop", async (e) => {
+      if (draggedMediaIdx !== null) return;
+      if (!e.dataTransfer?.files?.length) return;
+      e.preventDefault();
+      edMediaDropzone?.classList.remove("is-file-dragover");
+      await handleDroppedFiles(e.dataTransfer.files);
+    });
+  });
+
+  // Prevent browser from navigating away if file is dropped anywhere inside open editor modal
+  editorModal?.addEventListener("dragover", (e) => {
+    if (draggedMediaIdx === null && e.dataTransfer?.types?.includes("Files")) {
+      e.preventDefault();
+    }
+  });
+  editorModal?.addEventListener("drop", (e) => {
+    if (draggedMediaIdx === null && e.dataTransfer?.files?.length) {
+      e.preventDefault();
+    }
   });
 
   // Drag & Drop Reordering for Media Items
