@@ -11,8 +11,9 @@ import {
   saveProjectsToDB,
   saveProfileDataToDB,
   savePlaylistToDB,
+  uploadMediaFile,
   extractYouTubeId,
-} from "./storage.js?v=2";
+} from "./storage.js?v=3";
 import { initAdminEditor, sanitizeRichHtml } from "./editor.js";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js";
 
@@ -55,6 +56,8 @@ const musicVolumeSlider = document.getElementById("musicVolumeSlider");
 const musicVolumeVal = document.getElementById("musicVolumeVal");
 const musicPlaylistEl = document.getElementById("musicPlaylist");
 const musicAddForm = document.getElementById("musicAddForm");
+const musicUploadMp3Btn = document.getElementById("musicUploadMp3Btn");
+const musicMp3FileInput = document.getElementById("musicMp3FileInput");
 const musicNewTitle = document.getElementById("musicNewTitle");
 const musicNewUrl = document.getElementById("musicNewUrl");
 const heroTitleEl = document.getElementById("heroTitle");
@@ -1329,6 +1332,25 @@ function initBackgroundMusic(initialPlaylist) {
   let ytApiLoading = false;
   let pendingPlay = false;
 
+  // Dedicated HTML5 Audio element for Ad-Free Cloudinary .MP3 tracks
+  const audioEl = new Audio();
+  audioEl.preload = "none";
+  audioEl.volume = volume / 100;
+  audioEl.addEventListener("ended", () => {
+    playTrack(getNextRandomTrackIdx());
+  });
+  audioEl.addEventListener("play", () => {
+    isPlaying = true;
+    updateMusicUI();
+  });
+  audioEl.addEventListener("pause", () => {
+    const track = playlist[currentTrackIdx];
+    if (track?.audioUrl) {
+      isPlaying = false;
+      updateMusicUI();
+    }
+  });
+
   function loadYouTubeAPI() {
     if (window.YT && window.YT.Player) {
       createPlayer();
@@ -1422,6 +1444,7 @@ function initBackgroundMusic(initialPlaylist) {
             >
               <span class="music-track-idx">${String(idx + 1).padStart(2, "0")}</span>
               <span class="music-track-title">${track.title}</span>
+              <span class="music-track-type">${track.audioUrl ? "MP3" : "YT"}</span>
             </button>
             ${
               isAdminLoggedIn
@@ -1449,6 +1472,23 @@ function initBackgroundMusic(initialPlaylist) {
     const track = playlist[currentTrackIdx];
     if (!track) return;
 
+    // 1. Direct Ad-Free MP3 / Audio URL (Cloudinary)
+    if (track.audioUrl) {
+      if (ytPlayer && ytReady) {
+        try { ytPlayer.pauseVideo(); } catch {}
+      }
+      if (audioEl.src !== track.audioUrl) {
+        audioEl.src = track.audioUrl;
+      }
+      audioEl.volume = volume / 100;
+      audioEl.play().catch(() => {});
+      isPlaying = true;
+      updateMusicUI();
+      return;
+    }
+
+    // 2. YouTube Track
+    audioEl.pause();
     if (!ytPlayer) {
       pendingPlay = true;
       loadYouTubeAPI();
@@ -1471,6 +1511,24 @@ function initBackgroundMusic(initialPlaylist) {
 
   function togglePlayPause() {
     if (playlist.length === 0) return;
+    const track = playlist[currentTrackIdx];
+    if (!track) return;
+
+    if (track.audioUrl) {
+      if (isPlaying) {
+        audioEl.pause();
+        isPlaying = false;
+        updateMusicUI();
+      } else {
+        if (audioEl.src !== track.audioUrl) audioEl.src = track.audioUrl;
+        audioEl.volume = volume / 100;
+        audioEl.play().catch(() => {});
+        isPlaying = true;
+        updateMusicUI();
+      }
+      return;
+    }
+
     if (!ytPlayer || !ytReady) {
       playTrack(currentTrackIdx);
       return;
@@ -1542,10 +1600,11 @@ function initBackgroundMusic(initialPlaylist) {
   musicPrevBtn?.addEventListener("click", () => playTrack(currentTrackIdx - 1));
   musicNextBtn?.addEventListener("click", () => playTrack(currentTrackIdx + 1));
 
-  // Volume slider
+  // Volume slider (syncs both HTML5 MP3 audio and YouTube player)
   musicVolumeSlider?.addEventListener("input", () => {
     volume = Number(musicVolumeSlider.value);
     if (musicVolumeVal) musicVolumeVal.textContent = `${volume}%`;
+    audioEl.volume = volume / 100;
     if (ytPlayer && ytReady) ytPlayer.setVolume(volume);
   });
 
@@ -1563,6 +1622,39 @@ function initBackgroundMusic(initialPlaylist) {
     const trackBtn = e.target.closest("[data-track-idx]");
     if (trackBtn) {
       playTrack(Number(trackBtn.dataset.trackIdx));
+    }
+  });
+
+  // Admin: upload .mp3 files directly to Cloudinary (100% ad-free)
+  musicUploadMp3Btn?.addEventListener("click", () => musicMp3FileInput?.click());
+  musicMp3FileInput?.addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const origText = musicUploadMp3Btn?.textContent;
+    if (musicUploadMp3Btn) {
+      musicUploadMp3Btn.disabled = true;
+      musicUploadMp3Btn.textContent = "UPLOADING MP3...";
+    }
+    try {
+      for (const file of files) {
+        const audioUrl = await uploadMediaFile(file, "auto");
+        const cleanTitle = file.name.replace(/\.[^.]+$/, "");
+        playlist.push({
+          id: `mp3-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          title: cleanTitle,
+          audioUrl,
+        });
+      }
+      await savePlaylistToDB(playlist);
+      updateMusicUI();
+    } catch (err) {
+      alert(err.message || "Lỗi tải file nhạc lên Cloudinary.");
+    } finally {
+      if (musicUploadMp3Btn) {
+        musicUploadMp3Btn.disabled = false;
+        musicUploadMp3Btn.textContent = origText;
+      }
+      musicMp3FileInput.value = "";
     }
   });
 

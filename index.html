@@ -15,7 +15,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./css/style.css?v=2" />
+  <link rel="stylesheet" href="./css/style.css?v=3" />
 </head>
 <body>
   <!-- YoRHa Boot / Loading Screen (stays until cloud data & assets finish loading) -->
@@ -137,12 +137,16 @@
               <!-- Rendered by JS -->
             </div>
 
-            <!-- Add YouTube Track (chỉ hiện khi đăng nhập Admin) -->
+            <!-- Add MP3 (Cloudinary, Ad-free) or YouTube Track (chỉ hiện khi đăng nhập Admin) -->
             <form class="music-add-form" id="musicAddForm" hidden>
-              <div class="music-playlist-label" data-i18n="music.addLabel">THÊM NHẠC TỪ YOUTUBE</div>
-              <input type="text" id="musicNewTitle" class="form-input music-mini-input" placeholder="Tên bài nhạc..." required />
+              <div class="music-playlist-label" data-i18n="music.addLabel">ADD MUSIC (MP3 / YOUTUBE)</div>
+              <button type="button" class="grid-hud-btn is-active" id="musicUploadMp3Btn">
+                + UPLOAD .MP3 (NO ADS)
+              </button>
+              <input type="file" id="musicMp3FileInput" accept="audio/mpeg,audio/mp3,audio/ogg,audio/wav,audio/mp4,.mp3,.ogg,.wav,.m4a" multiple hidden />
+              <input type="text" id="musicNewTitle" class="form-input music-mini-input" placeholder="Track title (for YouTube)..." required />
               <div class="music-add-row">
-                <input type="text" id="musicNewUrl" class="form-input music-mini-input" placeholder="Dán link YouTube..." required />
+                <input type="text" id="musicNewUrl" class="form-input music-mini-input" placeholder="Paste YouTube link..." required />
                 <button type="submit" class="grid-hud-btn is-active">+</button>
               </div>
             </form>
@@ -685,6 +689,6 @@
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=2"></script>
+  <script type="module" src="./js/app.js?v=3"></script>
 </body>
 </html>
