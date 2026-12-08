@@ -15,7 +15,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./css/style.css?v=3" />
+  <link rel="stylesheet" href="./css/style.css?v=8" />
 </head>
 <body>
   <!-- YoRHa Boot / Loading Screen (stays until cloud data & assets finish loading) -->
@@ -382,8 +382,13 @@
 
       <!-- Main Media Stage -->
       <div class="modal-stage-wrap">
-        <div class="modal-stage" id="modalStage">
-          <!-- Active Image / Video / YouTube rendered by JS -->
+        <div class="modal-stage-frame">
+          <div class="modal-stage" id="modalStage">
+            <!-- Active Image / Video / YouTube rendered by JS -->
+          </div>
+          <button type="button" class="stage-nav-btn is-prev" id="stagePrevBtn" hidden aria-label="Ảnh hoặc video trước">←</button>
+          <button type="button" class="stage-nav-btn is-next" id="stageNextBtn" hidden aria-label="Ảnh hoặc video tiếp theo">→</button>
+          <span class="stage-counter" id="stageCounter" hidden>01 / 01</span>
         </div>
         <div class="modal-caption-bar">
           <span class="modal-caption" id="modalCaption"></span>
@@ -689,6 +694,6 @@
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=4"></script>
+  <script type="module" src="./js/app.js?v=7"></script>
 </body>
 </html>

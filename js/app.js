@@ -93,6 +93,9 @@ const modalCategoryEl = document.getElementById("modalCategory");
 const modalTitleEl = document.getElementById("modalTitle");
 const modalSubtitleEl = document.getElementById("modalSubtitle");
 const modalStageEl = document.getElementById("modalStage");
+const stagePrevBtn = document.getElementById("stagePrevBtn");
+const stageNextBtn = document.getElementById("stageNextBtn");
+const stageCounterEl = document.getElementById("stageCounter");
 const modalCaptionEl = document.getElementById("modalCaption");
 const zoomImageBtn = document.getElementById("zoomImageBtn");
 const modalThumbsEl = document.getElementById("modalThumbs");
@@ -1134,9 +1137,55 @@ function openProjectModal(projectId) {
     })
     .join("");
 
+  buildModalThumbs();
+  preloadProjectMedia(project);
   renderModalMedia();
   projectModalEl.hidden = false;
   document.body.style.overflow = "hidden";
+}
+
+function preloadProjectMedia(project) {
+  if (!project?.media) return;
+  for (const m of project.media) {
+    if (m.type === "image" && m.src) {
+      const pre = new Image();
+      pre.decoding = "async";
+      pre.src = m.src;
+    }
+  }
+}
+
+function buildModalThumbs() {
+  if (!activeProject) return;
+  const totalMedia = activeProject.media.length;
+  const hasMultiple = totalMedia > 1;
+
+  if (stagePrevBtn) stagePrevBtn.hidden = !hasMultiple;
+  if (stageNextBtn) stageNextBtn.hidden = !hasMultiple;
+  if (stageCounterEl) stageCounterEl.hidden = !hasMultiple;
+
+  if (!hasMultiple) {
+    modalThumbsEl.innerHTML = "";
+    return;
+  }
+
+  modalThumbsEl.innerHTML = activeProject.media
+    .map((m, i) => {
+      const thumbSrc = m.type === "image" ? m.src : m.poster || activeProject.cover;
+      const badge = m.type === "image" ? "IMG" : "VIDEO";
+      return `
+        <button
+          type="button"
+          class="modal-thumb-btn ${i === activeMediaIndex ? "is-active" : ""}"
+          data-media-idx="${i}"
+          aria-label="Xem mục ${i + 1}"
+        >
+          <img src="${thumbSrc}" alt="" draggable="false" decoding="async" />
+          <span class="thumb-type-tag">${badge}</span>
+        </button>
+      `;
+    })
+    .join("");
 }
 
 function renderModalMedia() {
@@ -1148,7 +1197,14 @@ function renderModalMedia() {
   zoomImageBtn.hidden = item.type !== "image";
 
   if (item.type === "image") {
-    modalStageEl.innerHTML = `<img src="${item.src}" alt="${item.caption || activeProject.title}" />`;
+    // Reuse existing <img> node when switching image -> image (zero DOM teardown)
+    const existingImg = modalStageEl.querySelector(":scope > img.stage-img");
+    if (existingImg) {
+      existingImg.src = item.src;
+      existingImg.alt = item.caption || activeProject.title;
+    } else {
+      modalStageEl.innerHTML = `<img class="stage-img" src="${item.src}" alt="${item.caption || activeProject.title}" draggable="false" decoding="async" />`;
+    }
   } else if (item.type === "video") {
     modalStageEl.innerHTML = `
       <video src="${item.src}" poster="${item.poster || activeProject.cover}" controls playsinline autoplay muted>
@@ -1165,10 +1221,9 @@ function renderModalMedia() {
       ></iframe>
     `;
   } else {
-    // Helpful placeholder for video slots in the sample layout
     modalStageEl.innerHTML = `
       <div class="modal-video-placeholder">
-        <img src="${item.poster || activeProject.cover}" alt="${activeProject.title}" />
+        <img src="${item.poster || activeProject.cover}" alt="${activeProject.title}" decoding="async" />
         <div class="video-placeholder-card">
           <strong>${t("projects.videoPlaceholderTitle")}</strong>
           <p>${t("projects.videoPlaceholderDesc")}</p>
@@ -1177,32 +1232,101 @@ function renderModalMedia() {
     `;
   }
 
-  // Render media thumbnails switcher
-  if (activeProject.media.length <= 1) {
-    modalThumbsEl.innerHTML = "";
-    return;
+  // Update counter & toggle .is-active on existing thumbnails (no innerHTML rebuild!)
+  const totalMedia = activeProject.media.length;
+  if (stageCounterEl && totalMedia > 1) {
+    stageCounterEl.textContent = `${String(activeMediaIndex + 1).padStart(2, "0")} / ${String(totalMedia).padStart(2, "0")}`;
   }
 
-  modalThumbsEl.innerHTML = activeProject.media
-    .map((m, i) => {
-      const thumbSrc = m.type === "image" ? m.src : m.poster || activeProject.cover;
-      const badge = m.type === "image" ? "IMG" : "VIDEO";
-      return `
-        <button
-          type="button"
-          class="modal-thumb-btn ${i === activeMediaIndex ? "is-active" : ""}"
-          data-media-idx="${i}"
-          aria-label="Xem mục ${i + 1}"
-        >
-          <img src="${thumbSrc}" alt="" />
-          <span class="thumb-type-tag">${badge}</span>
-        </button>
-      `;
-    })
-    .join("");
+  const thumbBtns = modalThumbsEl.querySelectorAll(".modal-thumb-btn");
+  thumbBtns.forEach((btn, i) => {
+    const isActive = i === activeMediaIndex;
+    btn.classList.toggle("is-active", isActive);
+    if (isActive) {
+      const left = btn.offsetLeft - (modalThumbsEl.clientWidth - btn.clientWidth) / 2;
+      modalThumbsEl.scrollTo({ left, behavior: "smooth" });
+    }
+  });
 }
 
+function stepModalMedia(delta) {
+  if (!activeProject || activeProject.media.length <= 1) return;
+  const len = activeProject.media.length;
+  activeMediaIndex = (activeMediaIndex + delta + len) % len;
+  renderModalMedia();
+}
+
+stagePrevBtn?.addEventListener("click", () => stepModalMedia(-1));
+stageNextBtn?.addEventListener("click", () => stepModalMedia(1));
+
+// 1. Mouse wheel on large stage image -> switch previous / next media
+let lastStageWheelTs = 0;
+modalStageEl?.addEventListener(
+  "wheel",
+  (e) => {
+    if (!activeProject || activeProject.media.length <= 1) return;
+    if (Math.abs(e.deltaY) < 4 && Math.abs(e.deltaX) < 4) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (now - lastStageWheelTs < 240) return;
+    lastStageWheelTs = now;
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    stepModalMedia(delta > 0 ? 1 : -1);
+  },
+  { passive: false }
+);
+
+// 2. Click & drag swipe on large stage image -> switch previous / next media
+let stageDragStartX = null;
+modalStageEl?.addEventListener("pointerdown", (e) => {
+  if (!activeProject || activeProject.media.length <= 1) return;
+  if (e.target.closest("video, iframe, button")) return;
+  stageDragStartX = e.clientX;
+  modalStageEl.classList.add("is-swiping");
+});
+
+window.addEventListener("pointerup", (e) => {
+  if (stageDragStartX === null) return;
+  const dx = e.clientX - stageDragStartX;
+  stageDragStartX = null;
+  modalStageEl?.classList.remove("is-swiping");
+  if (Math.abs(dx) >= 48) {
+    stepModalMedia(dx < 0 ? 1 : -1);
+  }
+});
+
+// 3. Click & drag horizontal pan on thumbnail strip (scrollbar hidden)
+let thumbDragActive = false;
+let thumbDragMoved = false;
+let thumbStartX = 0;
+let thumbStartScroll = 0;
+
+modalThumbsEl?.addEventListener("pointerdown", (e) => {
+  thumbDragActive = true;
+  thumbDragMoved = false;
+  thumbStartX = e.clientX;
+  thumbStartScroll = modalThumbsEl.scrollLeft;
+  modalThumbsEl.classList.add("is-dragging-strip");
+});
+
+window.addEventListener("pointermove", (e) => {
+  if (!thumbDragActive || !modalThumbsEl) return;
+  const dx = e.clientX - thumbStartX;
+  if (Math.abs(dx) > 5) thumbDragMoved = true;
+  modalThumbsEl.scrollLeft = thumbStartScroll - dx;
+});
+
+window.addEventListener("pointerup", () => {
+  if (!thumbDragActive) return;
+  thumbDragActive = false;
+  modalThumbsEl?.classList.remove("is-dragging-strip");
+  setTimeout(() => {
+    thumbDragMoved = false;
+  }, 0);
+});
+
 modalThumbsEl.addEventListener("click", (e) => {
+  if (thumbDragMoved) return;
   const btn = e.target.closest("[data-media-idx]");
   if (!btn) return;
   activeMediaIndex = Number(btn.dataset.mediaIdx);
@@ -1242,9 +1366,20 @@ imageLightboxEl.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape") return;
-  if (!imageLightboxEl.hidden) closeLightbox();
-  else if (!projectModalEl.hidden) closeProjectModal();
+  if (e.key === "Escape") {
+    if (!imageLightboxEl.hidden) closeLightbox();
+    else if (!projectModalEl.hidden) closeProjectModal();
+    return;
+  }
+  if (!projectModalEl.hidden && imageLightboxEl.hidden) {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      stepModalMedia(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      stepModalMedia(1);
+    }
+  }
 });
 
 /* ==========================================================================

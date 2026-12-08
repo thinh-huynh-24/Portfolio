@@ -1434,6 +1434,7 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
 }
 
 .project-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -1441,14 +1442,37 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: 0;
-  transition: transform 0.28s var(--ease-spring), box-shadow 0.28s var(--ease-spring), border-color 0.2s ease;
+  transition:
+    transform 0.28s var(--ease-spring),
+    box-shadow 0.28s var(--ease-spring),
+    border-color 0.22s ease;
   animation: cardFadeIn 0.36s var(--ease-spring) backwards;
 }
 
+/* Top tactical scan bar sweeping left-to-right on hover */
+.project-card::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 3px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.32s var(--ease-spring);
+  z-index: 4;
+  pointer-events: none;
+}
+
 .project-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-6px);
   border-color: var(--ink);
-  box-shadow: 6px 6px 0 rgba(69, 65, 56, 0.16);
+  box-shadow: 8px 8px 0 rgba(69, 65, 56, 0.22);
+}
+
+.project-card:hover::before {
+  transform: scaleX(1);
 }
 
 .project-card[draggable="true"] {
@@ -1504,11 +1528,12 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.5s var(--ease-spring);
+  transition: transform 0.55s var(--ease-spring), filter 0.35s ease;
 }
 
 .project-card:hover .project-thumb-img {
-  transform: scale(1.04);
+  transform: scale(1.06);
+  filter: contrast(1.04);
 }
 
 /* Top-right ↗ Sharp Square Icon */
@@ -1533,6 +1558,7 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   background: var(--ink);
   color: var(--bg);
   border-color: var(--ink);
+  transform: translate(3px, -3px);
 }
 
 /* Bottom-left Sharp Tag */
@@ -1567,12 +1593,31 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
 }
 
 .card-meta-line {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px 16px;
   font-size: 13.5px;
   line-height: 1.35;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Signature YoRHa left-to-right dark sweep across card footer on hover */
+.card-meta-line::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.28s var(--ease-spring);
+  z-index: -1;
+}
+
+.project-card:hover .card-meta-line::before {
+  transform: scaleX(1);
 }
 
 .card-meta-top {
@@ -1587,6 +1632,7 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   font-size: 11px;
   color: var(--muted);
   flex-shrink: 0;
+  transition: color 0.22s ease;
 }
 
 .card-title {
@@ -1596,6 +1642,7 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color 0.22s ease, transform 0.24s var(--ease-spring);
 }
 
 .card-tag {
@@ -1606,6 +1653,17 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color 0.22s ease;
+}
+
+.project-card:hover .card-title {
+  color: var(--bg);
+  transform: translateX(3px);
+}
+
+.project-card:hover .card-index,
+.project-card:hover .card-tag {
+  color: rgba(213, 207, 185, 0.8);
 }
 
 /* Admin Edit/Delete Bar on Project Cards (only visible when logged in) */
@@ -1974,13 +2032,11 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(24, 19, 19, 0.56);
-  backdrop-filter: blur(8px);
+  background: rgba(24, 19, 19, 0.72);
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: clamp(12px, 2.4vh, 28px) clamp(12px, 3vw, 48px);
   overflow-y: auto;
-  animation: fadeIn 0.2s ease;
 }
 
 .modal-backdrop[hidden] {
@@ -1993,15 +2049,16 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
 }
 
 .modal-sheet {
-  width: min(940px, 100%);
-  max-height: calc(100vh - 40px);
+  width: clamp(320px, 84vw, 1560px);
+  max-height: 92vh;
   overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: 0;
-  padding: clamp(20px, 3vw, 32px);
-  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.28);
-  animation: modalUp 0.32s var(--ease-spring);
+  padding: clamp(18px, 2.4vw, 36px);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+  will-change: transform, opacity;
+  animation: modalUp 0.2s var(--ease-spring);
 }
 
 .modal-sheet-sm {
@@ -2489,11 +2546,11 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
 @keyframes modalUp {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.98);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -2556,16 +2613,80 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   margin-bottom: 14px;
 }
 
+.modal-stage-frame {
+  position: relative;
+  width: 100%;
+}
+
 .modal-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: clamp(240px, 60vh, 760px);
   border-radius: 0;
   overflow: hidden;
   background: #141214;
   border: 1px solid var(--border-strong);
   display: grid;
   place-items: center;
+  user-select: none;
+  cursor: grab;
+}
+
+.modal-stage.is-swiping {
+  cursor: grabbing;
+}
+
+.stage-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 42px;
+  height: 52px;
+  border-radius: 0;
+  border: 1px solid rgba(213, 207, 185, 0.5);
+  background: rgba(24, 19, 19, 0.72);
+  color: #e6e0cc;
+  font-size: 18px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.stage-nav-btn.is-prev {
+  left: 12px;
+}
+
+.stage-nav-btn.is-next {
+  right: 12px;
+}
+
+.stage-nav-btn:hover {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--bg);
+}
+
+.stage-nav-btn[hidden],
+.stage-counter[hidden] {
+  display: none;
+}
+
+.stage-counter {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  padding: 4px 10px;
+  background: rgba(24, 19, 19, 0.78);
+  border: 1px solid rgba(213, 207, 185, 0.35);
+  color: #e6e0cc;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  pointer-events: none;
 }
 
 .modal-stage img,
@@ -2654,19 +2775,35 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   color: var(--bg);
 }
 
-/* Media Thumbnails Strip */
+/* Media Thumbnails Strip (Scrollbar hidden — Drag directly on thumbnails to scroll) */
 .modal-thumbs {
   display: flex;
   gap: 10px;
   overflow-x: auto;
-  padding-bottom: 6px;
+  padding: 2px 0 6px;
   margin-bottom: 22px;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.modal-thumbs::-webkit-scrollbar {
+  display: none;
+}
+
+.modal-thumbs.is-dragging-strip {
+  cursor: grabbing;
+}
+
+.modal-thumbs img {
+  pointer-events: none;
+  -webkit-user-drag: none;
 }
 
 .modal-thumb-btn {
   position: relative;
-  flex: 0 0 112px;
-  height: 68px;
+  flex: 0 0 clamp(92px, 9vw, 150px);
+  height: clamp(56px, 5.5vw, 88px);
   border-radius: 0;
   overflow: hidden;
   border: 2px solid transparent;
