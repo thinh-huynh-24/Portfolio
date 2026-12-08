@@ -187,14 +187,13 @@ export function initAdminEditor({
         loginUserInput.type = "email";
         loginUserInput.placeholder = "admin@example.com";
       }
-      if (hintBox) {
-        hintBox.innerHTML = isCloudinaryConfigured()
-          ? "<strong>Cloud Mode Active:</strong> Supabase Auth + Database &amp; Cloudinary CDN."
-          : "<strong>Supabase Active:</strong> Logged-in edits sync live to Supabase Database.";
+      if (hintBox) hintBox.hidden = true;
+    } else {
+      if (hintBox) hintBox.hidden = false;
+      if (loginUserInput) {
+        loginUserInput.type = "text";
+        loginUserInput.placeholder = "admin";
       }
-    } else if (loginUserInput) {
-      loginUserInput.type = "text";
-      loginUserInput.placeholder = "admin";
     }
 
     loginModal.hidden = false;

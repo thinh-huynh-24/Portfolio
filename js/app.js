@@ -14,7 +14,7 @@ import {
   uploadMediaFile,
   extractYouTubeId,
 } from "./storage.js?v=3";
-import { initAdminEditor, sanitizeRichHtml } from "./editor.js";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=4";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js";
 
 /* ==========================================================================
