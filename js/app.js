@@ -1,0 +1,1822 @@
+import {
+  PROFILE,
+  BGM_PLAYLIST,
+  ABOUT_INFO,
+  CAREER_JOURNEY,
+  PROJECT_TABS,
+  PROJECTS,
+} from "./data.js";
+import {
+  loadAllPortfolioState,
+  saveProjectsToDB,
+  saveProfileDataToDB,
+  savePlaylistToDB,
+  extractYouTubeId,
+} from "./storage.js";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js";
+import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js";
+
+/* ==========================================================================
+   State
+   ========================================================================== */
+let currentLang = "en";
+let activeTab = PROJECT_TABS[0]?.id || "all";
+let currentProjects = [...PROJECTS];
+let currentProfileData = {
+  about: structuredClone(ABOUT_INFO),
+  journey: structuredClone(CAREER_JOURNEY),
+};
+let isAdminLoggedIn = false;
+let adminController = null;
+let draggedProjectId = null;
+let activeProject = null;
+let activeMediaIndex = 0;
+
+/* ==========================================================================
+   DOM Elements
+   ========================================================================== */
+const brandNameEl = document.getElementById("brandName");
+const headerNavEl = document.getElementById("headerNav");
+const navLinks = Array.from(document.querySelectorAll(".nav-link"));
+const langToggleBtn = document.getElementById("langToggleBtn");
+const langCodeLabel = document.getElementById("langCodeLabel");
+const musicMenuWrap = document.getElementById("musicMenuWrap");
+const musicToggleBtn = document.getElementById("musicToggleBtn");
+const musicLabelEl = document.getElementById("musicLabel");
+const musicHintToast = document.getElementById("musicHintToast");
+const musicHintClose = document.getElementById("musicHintClose");
+const musicDropdown = document.getElementById("musicDropdown");
+const musicStatusText = document.getElementById("musicStatusText");
+const musicNowPlaying = document.getElementById("musicNowPlaying");
+const musicPrevBtn = document.getElementById("musicPrevBtn");
+const musicPlayPauseBtn = document.getElementById("musicPlayPauseBtn");
+const musicNextBtn = document.getElementById("musicNextBtn");
+const musicVolumeSlider = document.getElementById("musicVolumeSlider");
+const musicVolumeVal = document.getElementById("musicVolumeVal");
+const musicPlaylistEl = document.getElementById("musicPlaylist");
+const musicAddForm = document.getElementById("musicAddForm");
+const musicNewTitle = document.getElementById("musicNewTitle");
+const musicNewUrl = document.getElementById("musicNewUrl");
+const heroTitleEl = document.getElementById("heroTitle");
+const heroSubtitleEl = document.getElementById("heroSubtitle");
+const heroGridCanvas = document.getElementById("heroGridCanvas");
+const gridCoordLabel = document.getElementById("gridCoordLabel");
+const gridModeLabel = document.getElementById("gridModeLabel");
+const gridHintLabel = document.getElementById("gridHintLabel");
+const gridPaletteEl = document.getElementById("gridPalette");
+const clearDrawBtn = document.getElementById("clearDrawBtn");
+const toggleDrawBtn = document.getElementById("toggleDrawBtn");
+const toggleSnakeBtn = document.getElementById("toggleSnakeBtn");
+const snakeOverlayEl = document.getElementById("snakeOverlay");
+const snakeFinalScoreEl = document.getElementById("snakeFinalScore");
+const snakeRestartBtn = document.getElementById("snakeRestartBtn");
+const snakeExitBtn = document.getElementById("snakeExitBtn");
+const projectTabsEl = document.getElementById("projectTabs");
+const projectsGridEl = document.getElementById("projectsGrid");
+const shuffleOrderBtn = document.getElementById("shuffleOrderBtn");
+
+const aboutPhotoImg = document.getElementById("aboutPhotoImg");
+const aboutInfoTable = document.getElementById("aboutInfoTable");
+const aboutBioEl = document.getElementById("aboutBio");
+const aboutSkillsList = document.getElementById("aboutSkillsList");
+const journeyTimelineEl = document.getElementById("journeyTimeline");
+
+const footerPillsEl = document.getElementById("footerPills");
+
+// Modals
+const projectModalEl = document.getElementById("projectModal");
+const closeProjectModalBtn = document.getElementById("closeProjectModalBtn");
+const modalCategoryEl = document.getElementById("modalCategory");
+const modalTitleEl = document.getElementById("modalTitle");
+const modalSubtitleEl = document.getElementById("modalSubtitle");
+const modalStageEl = document.getElementById("modalStage");
+const modalCaptionEl = document.getElementById("modalCaption");
+const zoomImageBtn = document.getElementById("zoomImageBtn");
+const modalThumbsEl = document.getElementById("modalThumbs");
+const modalDescriptionEl = document.getElementById("modalDescription");
+const modalSpecsEl = document.getElementById("modalSpecs");
+
+const imageLightboxEl = document.getElementById("imageLightbox");
+const lightboxImgEl = document.getElementById("lightboxImg");
+const closeLightboxBtn = document.getElementById("closeLightboxBtn");
+
+function t(path) {
+  const parts = path.split(".");
+  let cur = TRANSLATIONS[currentLang] || TRANSLATIONS.vi;
+  for (const p of parts) {
+    if (cur && Object.prototype.hasOwnProperty.call(cur, p)) cur = cur[p];
+    else return path;
+  }
+  return cur;
+}
+
+let refreshGridLabels = () => {};
+let refreshMusicLabels = () => {};
+
+function applyLanguage() {
+  const dict = TRANSLATIONS[currentLang] || TRANSLATIONS.vi;
+  document.documentElement.lang = currentLang;
+  document.title = dict.pageTitle;
+  if (langCodeLabel) langCodeLabel.textContent = currentLang.toUpperCase();
+
+  // Translate all [data-i18n] elements
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const val = t(el.dataset.i18n);
+    if (typeof val === "string") el.textContent = val;
+  });
+
+  // Header Admin buttons
+  const openLoginBtn = document.getElementById("openLoginBtn");
+  const openNewPostBtn = document.getElementById("openNewPostBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  if (openLoginBtn) openLoginBtn.textContent = dict.nav.login;
+  if (openNewPostBtn) openNewPostBtn.textContent = dict.nav.newPost;
+  if (logoutBtn) logoutBtn.textContent = dict.nav.logout;
+
+  // Hero Greeting & Subtitle
+  if (heroTitleEl) {
+    heroTitleEl.innerHTML = `
+      <span class="hero-greeting-line">
+        <span class="hero-greeting-invert">${dict.hero.greeting}</span><span class="hero-greeting-comma">,</span>
+      </span>
+      <span class="hero-name-line">${dict.hero.name}</span>
+    `;
+  }
+  if (heroSubtitleEl) heroSubtitleEl.textContent = dict.hero.subtitle;
+
+  // Music inputs placeholders
+  if (musicNewTitle) musicNewTitle.placeholder = dict.music.titlePlaceholder;
+  if (musicNewUrl) musicNewUrl.placeholder = dict.music.urlPlaceholder;
+
+  // Login Modal
+  const loginTitle = document.getElementById("loginModalTitle");
+  const loginError = document.getElementById("loginError");
+  const loginHint = document.querySelector("#loginForm .form-hint-box");
+  const loginSubmit = document.querySelector("#loginForm button[type='submit'] span:last-child");
+  const loginLabels = document.querySelectorAll("#loginForm .form-label");
+  if (loginTitle) loginTitle.textContent = dict.login.title;
+  if (loginError) loginError.textContent = dict.login.error;
+  if (loginHint) loginHint.innerHTML = dict.login.hint;
+  if (loginSubmit) loginSubmit.textContent = dict.login.submit;
+  if (loginLabels[0]) loginLabels[0].textContent = dict.login.userLabel;
+  if (loginLabels[1]) loginLabels[1].textContent = dict.login.passLabel;
+
+  // Zoom button & Snake overlay buttons
+  if (zoomImageBtn) zoomImageBtn.textContent = dict.projects.zoomImg;
+  if (snakeRestartBtn) snakeRestartBtn.textContent = dict.grid.gameOverRestart;
+  if (snakeExitBtn) snakeExitBtn.textContent = dict.grid.gameOverExit;
+  if (clearDrawBtn) clearDrawBtn.textContent = dict.grid.btnClear;
+
+  // Refresh dynamic rendered sections
+  refreshGridLabels();
+  refreshMusicLabels();
+  renderTabs();
+  renderProjects();
+  renderAboutAndJourney();
+
+  // If project detail modal is open, re-render it in the new language
+  if (activeProject && !projectModalEl.hidden) {
+    openProjectModal(activeProject.id);
+  }
+}
+
+function initLanguageSwitcher() {
+  if (!langToggleBtn) return;
+  langToggleBtn.addEventListener("click", () => {
+    currentLang = currentLang === "vi" ? "en" : "vi";
+    localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+    applyLanguage();
+  });
+}
+
+/* ==========================================================================
+   Init Profile & Navigation
+   ========================================================================== */
+function initProfile() {
+  const brandTextEl = brandNameEl.querySelector(".brand-text");
+  if (brandTextEl) brandTextEl.textContent = PROFILE.brandName;
+  else brandNameEl.textContent = PROFILE.brandName;
+
+  if (heroTitleEl && PROFILE.heroGreeting && PROFILE.heroName) {
+    heroTitleEl.innerHTML = `
+      <span class="hero-greeting-line">
+        <span class="hero-greeting-invert">${PROFILE.heroGreeting}</span><span class="hero-greeting-comma">,</span>
+      </span>
+      <span class="hero-name-line">${PROFILE.heroName}</span>
+    `;
+  }
+  heroSubtitleEl.textContent = PROFILE.heroSubtitle;
+
+  footerPillsEl.innerHTML = PROFILE.footerLinks
+    .map((link) => {
+      const attrs = link.external ? 'target="_blank" rel="noopener noreferrer"' : "";
+      return `<a class="footer-pill-link" href="${link.href}" ${attrs}>${link.label} <span>→</span></a>`;
+    })
+    .join("");
+}
+
+function setActiveNav(key) {
+  navLinks.forEach((link) => {
+    link.classList.toggle("is-active", link.dataset.nav === key);
+  });
+}
+
+function initNavigation() {
+  let scrollAnimId = null;
+
+  function cancelSmoothScroll() {
+    if (scrollAnimId !== null) {
+      cancelAnimationFrame(scrollAnimId);
+      scrollAnimId = null;
+    }
+  }
+
+  // Stop auto-scroll immediately if user manually scrolls
+  window.addEventListener("wheel", cancelSmoothScroll, { passive: true });
+  window.addEventListener("touchstart", cancelSmoothScroll, { passive: true });
+
+  function smoothScrollToY(targetY, duration = 680) {
+    cancelSmoothScroll();
+    const startY = window.scrollY;
+    const clampedTarget = Math.max(
+      0,
+      Math.min(targetY, document.documentElement.scrollHeight - window.innerHeight)
+    );
+    const distance = clampedTarget - startY;
+    if (Math.abs(distance) < 2) return;
+
+    const startTime = performance.now();
+
+    function step(now) {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      // Smooth easeInOutCubic curve
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      window.scrollTo(0, startY + distance * eased);
+
+      if (t < 1) {
+        scrollAnimId = requestAnimationFrame(step);
+      } else {
+        scrollAnimId = null;
+      }
+    }
+
+    scrollAnimId = requestAnimationFrame(step);
+  }
+
+  function scrollToSection(targetKey) {
+    if (targetKey === "top") {
+      smoothScrollToY(0);
+      setActiveNav("top");
+      return;
+    }
+    const targetEl = document.getElementById(targetKey);
+    if (!targetEl) return;
+    const headerHeight = document.querySelector(".site-header")?.offsetHeight || 68;
+    const targetY = targetEl.getBoundingClientRect().top + window.scrollY - headerHeight;
+    smoothScrollToY(targetY);
+    setActiveNav(targetKey);
+  }
+
+  brandNameEl.addEventListener("click", (e) => {
+    e.preventDefault();
+    scrollToSection("top");
+  });
+
+  headerNavEl.addEventListener("click", (e) => {
+    const link = e.target.closest(".nav-link");
+    if (!link) return;
+    e.preventDefault();
+    scrollToSection(link.dataset.nav);
+  });
+
+  // Also apply smooth glide to in-page hero buttons (#projects, #about)
+  document.querySelectorAll('.hero-actions a[href^="#"]').forEach((anchor) => {
+    anchor.addEventListener("click", (e) => {
+      const id = anchor.getAttribute("href")?.slice(1);
+      if (!id) return;
+      e.preventDefault();
+      scrollToSection(id);
+    });
+  });
+
+  // Update active nav item on scroll (rAF-throttled to avoid layout thrashing)
+  const projectsEl = document.getElementById("projects");
+  const aboutEl = document.getElementById("about");
+  let scrollTicking = false;
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY + 140;
+        if (aboutEl && y >= aboutEl.offsetTop) {
+          setActiveNav("about");
+        } else if (projectsEl && y >= projectsEl.offsetTop) {
+          setActiveNav("projects");
+        } else {
+          setActiveNav("top");
+        }
+        scrollTicking = false;
+      });
+    },
+    { passive: true }
+  );
+}
+
+/* ==========================================================================
+   Interactive Tactical Grid: Hover Fade + Multi-Color Pixel Draw + Snake Game
+   ========================================================================== */
+function initHeroHoverGrid() {
+  if (!heroGridCanvas) return;
+  const ctx = heroGridCanvas.getContext("2d");
+  if (!ctx) return;
+
+  const CELL_SIZE = 32;
+  const HOLD_MS = 160;
+  const FADE_MS = 720;
+
+  let cols = 0;
+  let rows = 0;
+  let offsetX = 0;
+  let offsetY = 0;
+  let canvasWidth = 0;
+  let canvasHeight = 0;
+  let isGridVisible = true;
+  let rafId = null;
+
+  // Hover & ambient line fade cells: "c,r" -> { c, r, activatedAt, intensity }
+  const hoverCells = new Map();
+  // Drawn persistent cells: "c,r" -> { c, r, color }
+  const paintedCells = new Map();
+  let selectedColor = "#454138";
+  let isDrawing = false;
+  let isErasing = false;
+  let lastHoverKey = null;
+
+  // Ambient random vertical/horizontal moving lines (active in "idle" mode)
+  let ambientLines = [];
+  let lastAmbientSpawn = 0;
+
+  // Mode: "idle" (auto vertical/horizontal lines + hover) | "draw" | "snake"
+  let mode = "idle";
+  let snake = [];
+  let dir = { x: 1, y: 0 };
+  let nextDir = { x: 1, y: 0 };
+  let food = null;
+  let score = 0;
+  let bestScore = 0;
+  let snakeGameOver = false;
+  let lastSnakeStep = 0;
+  const SNAKE_TICK_MS = 115;
+
+  function resize() {
+    const rect = heroGridCanvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvasWidth = rect.width;
+    canvasHeight = rect.height;
+    heroGridCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    heroGridCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    cols = Math.max(8, Math.floor(rect.width / CELL_SIZE));
+    rows = Math.max(8, Math.floor(rect.height / CELL_SIZE));
+    offsetX = (rect.width - cols * CELL_SIZE) / 2;
+    offsetY = (rect.height - rows * CELL_SIZE) / 2;
+
+    if (mode === "snake" && !snakeGameOver) {
+      if (!food || food.x >= cols || food.y >= rows) spawnFood();
+    }
+  }
+
+  resize();
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 120);
+  });
+
+  function getCellFromPointer(e) {
+    const rect = heroGridCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left - offsetX;
+    const y = e.clientY - rect.top - offsetY;
+    const c = Math.floor(x / CELL_SIZE);
+    const r = Math.floor(y / CELL_SIZE);
+    return { c, r };
+  }
+
+  function paintCell(c, r, forceErase = false) {
+    if (c < 0 || r < 0 || c >= cols || r >= rows) return;
+    const key = `${c},${r}`;
+    if (forceErase || selectedColor === "eraser") {
+      paintedCells.delete(key);
+    } else {
+      paintedCells.set(key, { c, r, color: selectedColor });
+    }
+  }
+
+  // Palette color selection
+  if (gridPaletteEl) {
+    gridPaletteEl.addEventListener("click", (e) => {
+      const swatch = e.target.closest("[data-color]");
+      if (!swatch) return;
+      selectedColor = swatch.dataset.color;
+      gridPaletteEl
+        .querySelectorAll(".palette-swatch")
+        .forEach((btn) => btn.classList.toggle("is-active", btn === swatch));
+    });
+  }
+
+  if (clearDrawBtn) {
+    clearDrawBtn.addEventListener("click", () => {
+      paintedCells.clear();
+    });
+  }
+
+  function enterIdleMode() {
+    mode = "idle";
+    snakeGameOver = false;
+    if (snakeOverlayEl) snakeOverlayEl.hidden = true;
+    if (gridModeLabel) gridModeLabel.textContent = t("grid.modeIdle");
+    if (gridHintLabel) gridHintLabel.textContent = t("grid.hintIdle");
+    if (gridPaletteEl) gridPaletteEl.hidden = true;
+    if (clearDrawBtn) clearDrawBtn.hidden = true;
+    if (toggleDrawBtn) {
+      toggleDrawBtn.textContent = t("grid.btnDraw");
+      toggleDrawBtn.classList.remove("is-active");
+    }
+    if (toggleSnakeBtn) {
+      toggleSnakeBtn.textContent = t("grid.btnSnake");
+      toggleSnakeBtn.classList.remove("is-active");
+    }
+    if (gridCoordLabel) gridCoordLabel.textContent = `${t("grid.cellPrefix")}: [--, --]`;
+  }
+
+  function enterDrawMode() {
+    mode = "draw";
+    snakeGameOver = false;
+    ambientLines = [];
+    hoverCells.clear();
+    if (snakeOverlayEl) snakeOverlayEl.hidden = true;
+    if (gridModeLabel) gridModeLabel.textContent = t("grid.modeDraw");
+    if (gridHintLabel) gridHintLabel.textContent = t("grid.hintDraw");
+    if (gridPaletteEl) gridPaletteEl.hidden = false;
+    if (clearDrawBtn) clearDrawBtn.hidden = false;
+    if (toggleDrawBtn) {
+      toggleDrawBtn.textContent = t("grid.btnStopDraw");
+      toggleDrawBtn.classList.add("is-active");
+    }
+    if (toggleSnakeBtn) {
+      toggleSnakeBtn.textContent = t("grid.btnSnake");
+      toggleSnakeBtn.classList.remove("is-active");
+    }
+    if (gridCoordLabel) gridCoordLabel.textContent = `${t("grid.cellPrefix")}: [--, --]`;
+  }
+
+  refreshGridLabels = () => {
+    if (mode === "idle") {
+      if (gridModeLabel) gridModeLabel.textContent = t("grid.modeIdle");
+      if (gridHintLabel) gridHintLabel.textContent = t("grid.hintIdle");
+      if (toggleDrawBtn) toggleDrawBtn.textContent = t("grid.btnDraw");
+      if (toggleSnakeBtn) toggleSnakeBtn.textContent = t("grid.btnSnake");
+      if (gridCoordLabel) gridCoordLabel.textContent = `${t("grid.cellPrefix")}: [--, --]`;
+    } else if (mode === "draw") {
+      if (gridModeLabel) gridModeLabel.textContent = t("grid.modeDraw");
+      if (gridHintLabel) gridHintLabel.textContent = t("grid.hintDraw");
+      if (toggleDrawBtn) toggleDrawBtn.textContent = t("grid.btnStopDraw");
+      if (toggleSnakeBtn) toggleSnakeBtn.textContent = t("grid.btnSnake");
+      if (gridCoordLabel) gridCoordLabel.textContent = `${t("grid.cellPrefix")}: [--, --]`;
+    } else if (mode === "snake") {
+      if (gridModeLabel) gridModeLabel.textContent = t("grid.modeSnake");
+      if (gridHintLabel) gridHintLabel.textContent = t("grid.hintSnake");
+      if (toggleDrawBtn) toggleDrawBtn.textContent = t("grid.btnDraw");
+      if (toggleSnakeBtn) toggleSnakeBtn.textContent = t("grid.btnExitSnake");
+      updateSnakeScoreHUD();
+    }
+  };
+
+  if (toggleDrawBtn) {
+    toggleDrawBtn.addEventListener("click", () => {
+      if (mode === "draw") enterIdleMode();
+      else enterDrawMode();
+    });
+  }
+
+  // Prevent right-click menu on canvas in draw mode so right-click can erase cells
+  heroGridCanvas.addEventListener("contextmenu", (e) => {
+    if (mode === "draw") e.preventDefault();
+  });
+
+  // Pointer Events (Hover in idle/draw + Click/Drag Draw or Erase in draw mode)
+  heroGridCanvas.addEventListener("pointerdown", (e) => {
+    if (mode !== "draw") return;
+    isDrawing = true;
+    isErasing = e.button === 2 || selectedColor === "eraser";
+    heroGridCanvas.setPointerCapture(e.pointerId);
+    const { c, r } = getCellFromPointer(e);
+    paintCell(c, r, isErasing);
+  });
+
+  heroGridCanvas.addEventListener("pointermove", (e) => {
+    if (mode === "snake") return;
+    const { c, r } = getCellFromPointer(e);
+    if (c < 0 || r < 0 || c >= cols || r >= rows) return;
+
+    if (mode === "draw" && isDrawing) {
+      paintCell(c, r, isErasing);
+    }
+
+    const key = `${c},${r}`;
+    if (key !== lastHoverKey) {
+      if (mode === "idle") {
+        hoverCells.set(key, { c, r, activatedAt: performance.now(), intensity: 1 });
+      }
+      lastHoverKey = key;
+      if (gridCoordLabel) {
+        const cx = String(c + 1).padStart(2, "0");
+        const cy = String(r + 1).padStart(2, "0");
+        gridCoordLabel.textContent = `${t("grid.cellPrefix")}: [${cx}, ${cy}]`;
+      }
+    }
+  });
+
+  const stopDrawing = () => {
+    isDrawing = false;
+    isErasing = false;
+  };
+  heroGridCanvas.addEventListener("pointerup", stopDrawing);
+  heroGridCanvas.addEventListener("pointercancel", stopDrawing);
+  heroGridCanvas.addEventListener("pointerleave", () => {
+    isDrawing = false;
+    isErasing = false;
+    lastHoverKey = null;
+    if (mode !== "snake" && gridCoordLabel) {
+      gridCoordLabel.textContent = `${t("grid.cellPrefix")}: [--, --]`;
+    }
+  });
+
+  /* ---------- Ambient Random Vertical & Horizontal Lines ---------- */
+  function spawnAmbientLine(now) {
+    if (cols < 2 || rows < 2) return;
+    const isHorizontal = Math.random() < 0.5;
+    const forward = Math.random() < 0.5;
+    const stepMs = 45 + Math.random() * 45;
+
+    if (isHorizontal) {
+      ambientLines.push({
+        x: forward ? 0 : cols - 1,
+        y: Math.floor(Math.random() * rows),
+        dx: forward ? 1 : -1,
+        dy: 0,
+        stepMs,
+        lastStep: now,
+      });
+    } else {
+      ambientLines.push({
+        x: Math.floor(Math.random() * cols),
+        y: forward ? 0 : rows - 1,
+        dx: 0,
+        dy: forward ? 1 : -1,
+        stepMs,
+        lastStep: now,
+      });
+    }
+  }
+
+  function updateAmbientLines(now) {
+    if (ambientLines.length < 4 && now - lastAmbientSpawn > 520) {
+      spawnAmbientLine(now);
+      lastAmbientSpawn = now;
+    }
+
+    ambientLines = ambientLines.filter((line) => {
+      if (now - line.lastStep >= line.stepMs) {
+        hoverCells.set(`${line.x},${line.y}`, {
+          c: line.x,
+          r: line.y,
+          activatedAt: now,
+          intensity: 0.62,
+        });
+        line.x += line.dx;
+        line.y += line.dy;
+        line.lastStep = now;
+      }
+      return line.x >= 0 && line.x < cols && line.y >= 0 && line.y < rows;
+    });
+  }
+
+  /* ---------- Snake Game Logic ---------- */
+  function spawnFood() {
+    const occupied = new Set(snake.map((s) => `${s.x},${s.y}`));
+    const empty = [];
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        if (!occupied.has(`${x},${y}`)) empty.push({ x, y });
+      }
+    }
+    if (empty.length === 0) {
+      food = null;
+      return;
+    }
+    food = empty[Math.floor(Math.random() * empty.length)];
+  }
+
+  function updateSnakeScoreHUD() {
+    if (!gridCoordLabel) return;
+    const sc = String(score).padStart(2, "0");
+    const bs = String(bestScore).padStart(2, "0");
+    gridCoordLabel.textContent = `${t("grid.scoreLabel")}: ${sc} · ${t("grid.bestLabel")}: ${bs}`;
+  }
+
+  function startSnakeGame() {
+    mode = "snake";
+    snakeGameOver = false;
+    ambientLines = [];
+    hoverCells.clear();
+    score = 0;
+    const startX = Math.floor(cols / 2);
+    const startY = Math.floor(rows / 2);
+    snake = [
+      { x: startX, y: startY },
+      { x: startX - 1, y: startY },
+      { x: startX - 2, y: startY },
+    ];
+    dir = { x: 1, y: 0 };
+    nextDir = { x: 1, y: 0 };
+    spawnFood();
+    lastSnakeStep = performance.now();
+
+    if (snakeOverlayEl) snakeOverlayEl.hidden = true;
+    if (gridModeLabel) gridModeLabel.textContent = t("grid.modeSnake");
+    if (gridHintLabel) gridHintLabel.textContent = t("grid.hintSnake");
+    if (gridPaletteEl) gridPaletteEl.hidden = true;
+    if (clearDrawBtn) clearDrawBtn.hidden = true;
+    if (toggleDrawBtn) {
+      toggleDrawBtn.textContent = t("grid.btnDraw");
+      toggleDrawBtn.classList.remove("is-active");
+    }
+    if (toggleSnakeBtn) {
+      toggleSnakeBtn.textContent = t("grid.btnExitSnake");
+      toggleSnakeBtn.classList.add("is-active");
+    }
+    updateSnakeScoreHUD();
+  }
+
+  function stepSnake() {
+    dir = nextDir;
+    const head = snake[0];
+    // Wrap around opposite edge when reaching boundary
+    const newHead = {
+      x: (head.x + dir.x + cols) % cols,
+      y: (head.y + dir.y + rows) % rows,
+    };
+
+    // Self collision only
+    if (snake.some((seg) => seg.x === newHead.x && seg.y === newHead.y)) {
+      triggerSnakeGameOver();
+      return;
+    }
+
+    snake.unshift(newHead);
+
+    if (food && newHead.x === food.x && newHead.y === food.y) {
+      score += 1;
+      if (score > bestScore) bestScore = score;
+      updateSnakeScoreHUD();
+      spawnFood();
+    } else {
+      snake.pop();
+    }
+  }
+
+  function triggerSnakeGameOver() {
+    snakeGameOver = true;
+    if (snakeFinalScoreEl) {
+      snakeFinalScoreEl.textContent = `${t("grid.scoreLabel")}: ${String(score).padStart(2, "0")} · ${t("grid.bestLabel")}: ${String(bestScore).padStart(2, "0")}`;
+    }
+    if (snakeOverlayEl) snakeOverlayEl.hidden = false;
+  }
+
+  if (toggleSnakeBtn) {
+    toggleSnakeBtn.addEventListener("click", () => {
+      if (mode === "snake") enterIdleMode();
+      else startSnakeGame();
+    });
+  }
+  if (snakeRestartBtn) snakeRestartBtn.addEventListener("click", startSnakeGame);
+  if (snakeExitBtn) snakeExitBtn.addEventListener("click", enterIdleMode);
+
+  // Keyboard controls for Snake
+  window.addEventListener("keydown", (e) => {
+    if (mode !== "snake") return;
+
+    const key = e.key.toLowerCase();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+      e.preventDefault();
+    }
+
+    if (snakeGameOver && (key === "enter" || key === " ")) {
+      startSnakeGame();
+      return;
+    }
+
+    if ((key === "arrowup" || key === "w") && dir.y !== 1) nextDir = { x: 0, y: -1 };
+    else if ((key === "arrowdown" || key === "s") && dir.y !== -1) nextDir = { x: 0, y: 1 };
+    else if ((key === "arrowleft" || key === "a") && dir.x !== 1) nextDir = { x: -1, y: 0 };
+    else if ((key === "arrowright" || key === "d") && dir.x !== -1) nextDir = { x: 1, y: 0 };
+  });
+
+  /* ---------- Internal Grid Lines Only (No Outer Frame Border) ---------- */
+  function drawInnerGridLines() {
+    ctx.strokeStyle = "#c6bfa8";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+
+    const topY = offsetY;
+    const bottomY = offsetY + rows * CELL_SIZE;
+    for (let c = 1; c < cols; c++) {
+      const x = Math.round(offsetX + c * CELL_SIZE) + 0.5;
+      ctx.moveTo(x, topY);
+      ctx.lineTo(x, bottomY);
+    }
+
+    const leftX = offsetX;
+    const rightX = offsetX + cols * CELL_SIZE;
+    for (let r = 1; r < rows; r++) {
+      const y = Math.round(offsetY + r * CELL_SIZE) + 0.5;
+      ctx.moveTo(leftX, y);
+      ctx.lineTo(rightX, y);
+    }
+
+    ctx.stroke();
+  }
+
+  /* ---------- Render Loop (Sparse rendering + auto-pause when offscreen/hidden) ---------- */
+  function draw(now) {
+    if (!isGridVisible || document.hidden) {
+      rafId = null;
+      return;
+    }
+
+    const w = canvasWidth;
+    const h = canvasHeight;
+
+    // Fill matches exact page background (#d5cfb9) so resting cells blend seamlessly
+    ctx.fillStyle = "#d5cfb9";
+    ctx.fillRect(0, 0, w, h);
+
+    const baseR = 213;
+    const baseG = 207;
+    const baseB = 185;
+    const hoverR = 69;
+    const hoverG = 65;
+    const hoverB = 56;
+
+    if (mode === "idle") {
+      updateAmbientLines(now);
+    }
+
+    if (mode === "snake") {
+      if (!snakeGameOver && now - lastSnakeStep >= SNAKE_TICK_MS) {
+        stepSnake();
+        lastSnakeStep = now;
+      }
+
+      // Draw Food (pulsing YoRHa coral)
+      if (food) {
+        const fx = offsetX + food.x * CELL_SIZE + 1;
+        const fy = offsetY + food.y * CELL_SIZE + 1;
+        const pulse = 0.85 + Math.sin(now * 0.008) * 0.15;
+        ctx.fillStyle = `rgba(185, 78, 58, ${pulse})`;
+        ctx.fillRect(fx, fy, CELL_SIZE - 2, CELL_SIZE - 2);
+      }
+
+      // Draw Snake
+      snake.forEach((seg, idx) => {
+        const sx = offsetX + seg.x * CELL_SIZE + 1;
+        const sy = offsetY + seg.y * CELL_SIZE + 1;
+        ctx.fillStyle = idx === 0 ? "#25231d" : "#454138";
+        ctx.fillRect(sx, sy, CELL_SIZE - 2, CELL_SIZE - 2);
+        if (idx === 0) {
+          ctx.fillStyle = "#d5cfb9";
+          ctx.fillRect(
+            sx + (CELL_SIZE - 2) * 0.34,
+            sy + (CELL_SIZE - 2) * 0.34,
+            (CELL_SIZE - 2) * 0.32,
+            (CELL_SIZE - 2) * 0.32
+          );
+        }
+      });
+
+      drawInnerGridLines();
+      rafId = requestAnimationFrame(draw);
+      return;
+    }
+
+    // Sparse rendering: only iterate active hover/ambient cells and painted cells
+    if (mode === "idle") {
+      for (const [key, cell] of hoverCells) {
+        const elapsed = now - cell.activatedAt;
+        if (elapsed >= HOLD_MS + FADE_MS) {
+          hoverCells.delete(key);
+          continue;
+        }
+        let tVal = 1;
+        if (elapsed > HOLD_MS) {
+          const progress = (elapsed - HOLD_MS) / FADE_MS;
+          tVal = Math.pow(1 - progress, 2);
+        }
+        tVal *= cell.intensity ?? 1;
+
+        const cr = Math.round(baseR + (hoverR - baseR) * tVal);
+        const cg = Math.round(baseG + (hoverG - baseG) * tVal);
+        const cb = Math.round(baseB + (hoverB - baseB) * tVal);
+        ctx.fillStyle = `rgb(${cr}, ${cg}, ${cb})`;
+        ctx.fillRect(offsetX + cell.c * CELL_SIZE, offsetY + cell.r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+      }
+    } else if (mode === "draw") {
+      for (const cell of paintedCells.values()) {
+        ctx.fillStyle = cell.color;
+        ctx.fillRect(offsetX + cell.c * CELL_SIZE, offsetY + cell.r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+      }
+    }
+
+    drawInnerGridLines();
+    rafId = requestAnimationFrame(draw);
+  }
+
+  function startGridLoop() {
+    if (rafId === null && isGridVisible && !document.hidden) {
+      rafId = requestAnimationFrame(draw);
+    }
+  }
+
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isGridVisible = Boolean(entries[0]?.isIntersecting);
+        if (isGridVisible) startGridLoop();
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(heroGridCanvas);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) startGridLoop();
+  });
+
+  enterIdleMode();
+  startGridLoop();
+}
+
+/* ==========================================================================
+   Projects Tabs & 3-Column Grid
+   ========================================================================== */
+function getTabCount(tabId) {
+  if (tabId === "all") return currentProjects.length;
+  return currentProjects.filter((p) => p.category === tabId).length;
+}
+
+function getTabLabel(tab) {
+  if (tab.id === "all") return t("projects.tabAll");
+  if (tab.id === "3d-models") return t("projects.tab3d");
+  if (tab.id === "game-projects") return t("projects.tabGame");
+  return tab.label;
+}
+
+function renderTabs() {
+  projectTabsEl.innerHTML = PROJECT_TABS.map(
+    (tab) => `
+      <button
+        type="button"
+        role="tab"
+        aria-selected="${activeTab === tab.id}"
+        class="tab-btn ${activeTab === tab.id ? "is-active" : ""}"
+        data-tab-id="${tab.id}"
+      >
+        <span class="tab-btn-left">
+          <span class="tab-square" aria-hidden="true"></span>
+          <span>${getTabLabel(tab)}</span>
+        </span>
+        <span class="tab-count">${String(getTabCount(tab.id)).padStart(2, "0")}</span>
+      </button>
+    `
+  ).join("");
+}
+
+function renderProjects() {
+  const filtered =
+    activeTab === "all"
+      ? currentProjects
+      : currentProjects.filter((p) => p.category === activeTab);
+
+  projectsGridEl.innerHTML = filtered
+    .map((project, idx) => {
+      const indexStr = String(idx + 1).padStart(2, "0");
+      return `
+        <article
+          class="project-card"
+          data-project-id="${project.id}"
+          draggable="${isAdminLoggedIn ? "true" : "false"}"
+          tabindex="0"
+          role="button"
+          aria-label="Xem dự án ${project.title}"
+          style="animation-delay: ${idx * 45}ms"
+        >
+          <div class="project-thumb-wrap">
+            <img
+              class="project-thumb-img"
+              src="${project.cover}"
+              alt="${project.title}"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="card-arrow-btn" aria-hidden="true">↗</span>
+          </div>
+          <div class="card-meta-line">
+            <div class="card-meta-top">
+              <span class="card-title">${project.title}</span>
+              <span class="card-index">${indexStr}</span>
+            </div>
+            <span class="card-tag">${project.tag}</span>
+          </div>
+          ${
+            isAdminLoggedIn
+              ? `<div class="card-admin-bar">
+                  <span class="card-drag-hint" title="Kéo thả thẻ để đổi thứ tự">⋮⋮</span>
+                  <button type="button" class="card-admin-btn" data-edit-project="${project.id}">${t("projects.editBtn")}</button>
+                  <button type="button" class="card-admin-btn is-danger" data-delete-project="${project.id}">${t("projects.deleteBtn")}</button>
+                </div>`
+              : ""
+          }
+        </article>
+      `;
+    })
+    .join("");
+}
+
+projectTabsEl.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-tab-id]");
+  if (!btn) return;
+  activeTab = btn.dataset.tabId;
+  renderTabs();
+  renderProjects();
+});
+
+projectsGridEl.addEventListener("click", async (e) => {
+  const editBtn = e.target.closest("[data-edit-project]");
+  if (editBtn) {
+    e.stopPropagation();
+    const proj = currentProjects.find((p) => p.id === editBtn.dataset.editProject);
+    if (proj && adminController) adminController.openEditProject(proj);
+    return;
+  }
+
+  const deleteBtn = e.target.closest("[data-delete-project]");
+  if (deleteBtn) {
+    e.stopPropagation();
+    const id = deleteBtn.dataset.deleteProject;
+    const proj = currentProjects.find((p) => p.id === id);
+    if (proj && confirm(`Bạn có chắc muốn xóa dự án "${proj.title}" không?`)) {
+      currentProjects = currentProjects.filter((p) => p.id !== id);
+      await saveProjectsToDB(currentProjects);
+      renderTabs();
+      renderProjects();
+    }
+    return;
+  }
+
+  const card = e.target.closest("[data-project-id]");
+  if (card) openProjectModal(card.dataset.projectId);
+});
+
+// Drag & Drop Reordering of Project Cards (Admin only)
+projectsGridEl.addEventListener("dragstart", (e) => {
+  if (!isAdminLoggedIn) return;
+  if (e.target.closest("button")) {
+    e.preventDefault();
+    return;
+  }
+  const card = e.target.closest("[data-project-id]");
+  if (!card) return;
+  draggedProjectId = card.dataset.projectId;
+  card.classList.add("is-dragging");
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", draggedProjectId);
+  }
+});
+
+projectsGridEl.addEventListener("dragover", (e) => {
+  if (!isAdminLoggedIn || !draggedProjectId) return;
+  const card = e.target.closest("[data-project-id]");
+  if (!card) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+
+  projectsGridEl
+    .querySelectorAll(".project-card.is-drag-over")
+    .forEach((el) => {
+      if (el !== card) el.classList.remove("is-drag-over");
+    });
+
+  if (card.dataset.projectId !== draggedProjectId) {
+    card.classList.add("is-drag-over");
+  }
+});
+
+projectsGridEl.addEventListener("dragleave", (e) => {
+  const card = e.target.closest("[data-project-id]");
+  if (card && !card.contains(e.relatedTarget)) {
+    card.classList.remove("is-drag-over");
+  }
+});
+
+projectsGridEl.addEventListener("drop", async (e) => {
+  if (!isAdminLoggedIn || !draggedProjectId) return;
+  const targetCard = e.target.closest("[data-project-id]");
+  if (!targetCard) return;
+  e.preventDefault();
+
+  const targetId = targetCard.dataset.projectId;
+  if (targetId === draggedProjectId) return;
+
+  const fromIdx = currentProjects.findIndex((p) => p.id === draggedProjectId);
+  const toIdx = currentProjects.findIndex((p) => p.id === targetId);
+  if (fromIdx < 0 || toIdx < 0) return;
+
+  const [moved] = currentProjects.splice(fromIdx, 1);
+  currentProjects.splice(toIdx, 0, moved);
+  draggedProjectId = null;
+
+  await saveProjectsToDB(currentProjects);
+  renderProjects();
+});
+
+projectsGridEl.addEventListener("dragend", () => {
+  draggedProjectId = null;
+  projectsGridEl
+    .querySelectorAll(".project-card.is-dragging, .project-card.is-drag-over")
+    .forEach((el) => el.classList.remove("is-dragging", "is-drag-over"));
+});
+
+projectsGridEl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    const card = e.target.closest("[data-project-id]");
+    if (card) {
+      e.preventDefault();
+      openProjectModal(card.dataset.projectId);
+    }
+  }
+});
+
+if (shuffleOrderBtn) {
+  shuffleOrderBtn.addEventListener("click", () => {
+    currentProjects = [...currentProjects].sort(() => Math.random() - 0.5);
+    renderProjects();
+  });
+}
+
+/* ==========================================================================
+   Project Detail Modal (Images, MP4 Video & YouTube Support)
+   ========================================================================== */
+function openProjectModal(projectId) {
+  const project = currentProjects.find((p) => p.id === projectId);
+  if (!project) return;
+
+  activeProject = project;
+  activeMediaIndex = 0;
+
+  const tabObj = PROJECT_TABS.find((tItem) => tItem.id === project.category);
+  const enProj = currentLang === "en" ? EN_CONTENT_MAP.projects[project.id] : null;
+
+  modalCategoryEl.textContent = tabObj ? getTabLabel(tabObj) : project.category;
+  modalTitleEl.textContent = project.title;
+  modalSubtitleEl.textContent = enProj?.subtitle || project.subtitle;
+
+  if (project.descriptionHtml && currentLang === "vi") {
+    modalDescriptionEl.innerHTML = sanitizeRichHtml(project.descriptionHtml);
+  } else if (enProj?.description) {
+    modalDescriptionEl.innerHTML = enProj.description
+      .map((paragraph) => `<p>${paragraph}</p>`)
+      .join("");
+  } else if (project.descriptionHtml) {
+    modalDescriptionEl.innerHTML = sanitizeRichHtml(project.descriptionHtml);
+  } else {
+    modalDescriptionEl.innerHTML = (project.description || [])
+      .map((paragraph) => `<p>${paragraph}</p>`)
+      .join("");
+  }
+
+  modalSpecsEl.innerHTML = project.specs
+    .map((spec) => {
+      const label =
+        currentLang === "en" && EN_CONTENT_MAP.specLabels[spec.label]
+          ? EN_CONTENT_MAP.specLabels[spec.label]
+          : spec.label;
+      return `
+        <div class="spec-row">
+          <span class="spec-label">${label}</span>
+          <span class="spec-value">${spec.value}</span>
+        </div>
+      `;
+    })
+    .join("");
+
+  renderModalMedia();
+  projectModalEl.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function renderModalMedia() {
+  if (!activeProject) return;
+  const item = activeProject.media[activeMediaIndex];
+  if (!item) return;
+
+  modalCaptionEl.textContent = item.caption || "";
+  zoomImageBtn.hidden = item.type !== "image";
+
+  if (item.type === "image") {
+    modalStageEl.innerHTML = `<img src="${item.src}" alt="${item.caption || activeProject.title}" />`;
+  } else if (item.type === "video") {
+    modalStageEl.innerHTML = `
+      <video src="${item.src}" poster="${item.poster || activeProject.cover}" controls playsinline autoplay muted>
+        Trình duyệt của bạn không hỗ trợ phát video.
+      </video>
+    `;
+  } else if (item.type === "youtube") {
+    modalStageEl.innerHTML = `
+      <iframe
+        src="https://www.youtube.com/embed/${item.youtubeId}?rel=0"
+        title="${item.caption || activeProject.title}"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+      ></iframe>
+    `;
+  } else {
+    // Helpful placeholder for video slots in the sample layout
+    modalStageEl.innerHTML = `
+      <div class="modal-video-placeholder">
+        <img src="${item.poster || activeProject.cover}" alt="${activeProject.title}" />
+        <div class="video-placeholder-card">
+          <strong>${t("projects.videoPlaceholderTitle")}</strong>
+          <p>${t("projects.videoPlaceholderDesc")}</p>
+        </div>
+      </div>
+    `;
+  }
+
+  // Render media thumbnails switcher
+  if (activeProject.media.length <= 1) {
+    modalThumbsEl.innerHTML = "";
+    return;
+  }
+
+  modalThumbsEl.innerHTML = activeProject.media
+    .map((m, i) => {
+      const thumbSrc = m.type === "image" ? m.src : m.poster || activeProject.cover;
+      const badge = m.type === "image" ? "IMG" : "VIDEO";
+      return `
+        <button
+          type="button"
+          class="modal-thumb-btn ${i === activeMediaIndex ? "is-active" : ""}"
+          data-media-idx="${i}"
+          aria-label="Xem mục ${i + 1}"
+        >
+          <img src="${thumbSrc}" alt="" />
+          <span class="thumb-type-tag">${badge}</span>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+modalThumbsEl.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-media-idx]");
+  if (!btn) return;
+  activeMediaIndex = Number(btn.dataset.mediaIdx);
+  renderModalMedia();
+});
+
+zoomImageBtn.addEventListener("click", () => {
+  if (!activeProject) return;
+  const item = activeProject.media[activeMediaIndex];
+  if (item && item.type === "image") {
+    lightboxImgEl.src = item.src;
+    lightboxImgEl.alt = item.caption || activeProject.title;
+    imageLightboxEl.hidden = false;
+  }
+});
+
+function closeProjectModal() {
+  projectModalEl.hidden = true;
+  modalStageEl.innerHTML = "";
+  document.body.style.overflow = "";
+}
+
+closeProjectModalBtn.addEventListener("click", closeProjectModal);
+projectModalEl.addEventListener("click", (e) => {
+  if (e.target === projectModalEl) closeProjectModal();
+});
+
+// Lightbox
+function closeLightbox() {
+  imageLightboxEl.hidden = true;
+  lightboxImgEl.src = "";
+}
+
+closeLightboxBtn.addEventListener("click", closeLightbox);
+imageLightboxEl.addEventListener("click", (e) => {
+  if (e.target === imageLightboxEl) closeLightbox();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (!imageLightboxEl.hidden) closeLightbox();
+  else if (!projectModalEl.hidden) closeProjectModal();
+});
+
+/* ==========================================================================
+   About Dossier & Career Journey Timeline
+   ========================================================================== */
+function renderAboutAndJourney() {
+  const { about, journey } = currentProfileData;
+  const isEn = currentLang === "en";
+
+  if (aboutPhotoImg && about.photo) {
+    aboutPhotoImg.src = about.photo;
+  }
+
+  if (aboutInfoTable) {
+    aboutInfoTable.innerHTML = (about.rows || [])
+      .map((row) => {
+        const mapped = isEn ? EN_CONTENT_MAP.aboutRows[row.label] : null;
+        const label = mapped?.label || row.label;
+        const value =
+          mapped && mapped.value && row.value === ABOUT_INFO.rows.find((r) => r.label === row.label)?.value
+            ? mapped.value
+            : row.value;
+        return `
+          <div class="about-info-row">
+            <span class="about-info-label">${label}</span>
+            <span class="about-info-value">${value}</span>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  if (aboutBioEl) {
+    const isDefaultBio = about.bio === ABOUT_INFO.bio;
+    aboutBioEl.textContent = isEn && isDefaultBio ? EN_CONTENT_MAP.aboutBio : about.bio || "";
+  }
+
+  if (aboutSkillsList) {
+    aboutSkillsList.innerHTML = (about.skills || [])
+      .map((skill) => `<span class="about-skill-tag">${skill}</span>`)
+      .join("");
+  }
+
+  if (journeyTimelineEl) {
+    journeyTimelineEl.innerHTML = (journey || [])
+      .map((item, idx) => {
+        const enItem =
+          isEn &&
+          CAREER_JOURNEY[idx] &&
+          item.role === CAREER_JOURNEY[idx].role
+            ? EN_CONTENT_MAP.journey[idx]
+            : null;
+        return `
+          <article class="journey-item ${item.current ? "is-current" : ""}">
+            <span class="journey-node" aria-hidden="true"></span>
+            <div class="journey-card">
+              <div class="journey-meta">
+                <span class="journey-period">${enItem?.period || item.period}</span>
+                <span class="journey-org">${enItem?.org || item.org}</span>
+              </div>
+              <h3 class="journey-role">${enItem?.role || item.role}</h3>
+              <p class="journey-desc">${enItem?.description || item.description}</p>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+  }
+}
+
+/* ==========================================================================
+   YouTube BGM Playlist Controller (IFrame API + Volume + Admin Add/Remove)
+   ========================================================================== */
+let syncMusicAdminUI = () => {};
+
+function initBackgroundMusic(initialPlaylist) {
+  if (!musicToggleBtn || !musicDropdown) return;
+
+  let playlist = [...initialPlaylist];
+  let currentTrackIdx = 0;
+  let isPlaying = false;
+  let volume = Number(musicVolumeSlider?.value ?? 40);
+  let ytPlayer = null;
+  let ytReady = false;
+  let ytApiLoading = false;
+  let pendingPlay = false;
+
+  function loadYouTubeAPI() {
+    if (window.YT && window.YT.Player) {
+      createPlayer();
+      return;
+    }
+    if (ytApiLoading) return;
+    ytApiLoading = true;
+    const prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof prevReady === "function") prevReady();
+      createPlayer();
+    };
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+  }
+
+  function createPlayer() {
+    if (ytPlayer || !document.getElementById("ytBgmPlayer")) return;
+    const firstId = playlist[currentTrackIdx]?.youtubeId || "";
+    ytPlayer = new window.YT.Player("ytBgmPlayer", {
+      height: "1",
+      width: "1",
+      videoId: firstId,
+      playerVars: {
+        autoplay: 0,
+        controls: 0,
+        rel: 0,
+        playsinline: 1,
+      },
+      events: {
+        onReady: () => {
+          ytReady = true;
+          ytPlayer.setVolume(volume);
+          if (pendingPlay && playlist[currentTrackIdx]) {
+            pendingPlay = false;
+            ytPlayer.loadVideoById(playlist[currentTrackIdx].youtubeId);
+          }
+        },
+        onStateChange: (ev) => {
+          if (ev.data === window.YT.PlayerState.PLAYING) {
+            isPlaying = true;
+            updateMusicUI();
+          } else if (ev.data === window.YT.PlayerState.PAUSED) {
+            isPlaying = false;
+            updateMusicUI();
+          } else if (ev.data === window.YT.PlayerState.ENDED) {
+            playTrack(getNextRandomTrackIdx());
+          }
+        },
+      },
+    });
+  }
+
+  function updateMusicUI() {
+    const track = playlist[currentTrackIdx];
+    musicToggleBtn.classList.toggle("is-playing", isPlaying);
+    if (musicLabelEl) {
+      musicLabelEl.textContent = isPlaying ? t("music.btnOn") : t("music.btnOff");
+    }
+    if (musicStatusText) {
+      musicStatusText.textContent = isPlaying ? t("music.playing") : t("music.standby");
+    }
+    if (musicNowPlaying) {
+      musicNowPlaying.textContent = track ? track.title : t("music.emptyList");
+    }
+    if (musicPlayPauseBtn) {
+      musicPlayPauseBtn.textContent = isPlaying ? t("music.pause") : t("music.play");
+    }
+    renderPlaylist();
+  }
+
+  refreshMusicLabels = updateMusicUI;
+
+  function renderPlaylist() {
+    if (!musicPlaylistEl) return;
+    if (playlist.length === 0) {
+      musicPlaylistEl.innerHTML = `<div class="music-now-playing" style="font-weight:400;opacity:0.7">Chưa có bài nhạc nào.</div>`;
+      return;
+    }
+
+    musicPlaylistEl.innerHTML = playlist
+      .map(
+        (track, idx) => `
+          <div class="music-track-row">
+            <button
+              type="button"
+              class="music-track-btn ${idx === currentTrackIdx ? "is-active" : ""}"
+              data-track-idx="${idx}"
+              title="${track.title}"
+            >
+              <span class="music-track-idx">${String(idx + 1).padStart(2, "0")}</span>
+              <span class="music-track-title">${track.title}</span>
+            </button>
+            ${
+              isAdminLoggedIn
+                ? `<button type="button" class="music-track-del" data-del-track="${idx}" title="Xóa bài nhạc">×</button>`
+                : ""
+            }
+          </div>
+        `
+      )
+      .join("");
+  }
+
+  function getNextRandomTrackIdx() {
+    if (playlist.length <= 1) return 0;
+    let next = currentTrackIdx;
+    while (next === currentTrackIdx) {
+      next = Math.floor(Math.random() * playlist.length);
+    }
+    return next;
+  }
+
+  function playTrack(idx) {
+    if (playlist.length === 0) return;
+    currentTrackIdx = (idx + playlist.length) % playlist.length;
+    const track = playlist[currentTrackIdx];
+    if (!track) return;
+
+    if (!ytPlayer) {
+      pendingPlay = true;
+      loadYouTubeAPI();
+      isPlaying = true;
+      updateMusicUI();
+      return;
+    }
+    if (!ytReady) {
+      pendingPlay = true;
+      isPlaying = true;
+      updateMusicUI();
+      return;
+    }
+
+    ytPlayer.setVolume(volume);
+    ytPlayer.loadVideoById(track.youtubeId);
+    isPlaying = true;
+    updateMusicUI();
+  }
+
+  function togglePlayPause() {
+    if (playlist.length === 0) return;
+    if (!ytPlayer || !ytReady) {
+      playTrack(currentTrackIdx);
+      return;
+    }
+    if (isPlaying) {
+      ytPlayer.pauseVideo();
+      isPlaying = false;
+      updateMusicUI();
+    } else {
+      ytPlayer.setVolume(volume);
+      ytPlayer.playVideo();
+      isPlaying = true;
+      updateMusicUI();
+    }
+  }
+
+  // Auto-show BGM hint notification on page entry
+  let hintHideTimer = null;
+  function hideMusicHint() {
+    if (musicHintToast) musicHintToast.hidden = true;
+    if (hintHideTimer) {
+      clearTimeout(hintHideTimer);
+      hintHideTimer = null;
+    }
+  }
+
+  if (musicHintToast) {
+    setTimeout(() => {
+      if (musicDropdown.hidden && !isPlaying) {
+        musicHintToast.hidden = false;
+        hintHideTimer = setTimeout(hideMusicHint, 7500);
+      }
+    }, 800);
+
+    musicHintToast.addEventListener("click", (e) => {
+      if (e.target.closest("#musicHintClose")) {
+        hideMusicHint();
+        return;
+      }
+      hideMusicHint();
+      musicDropdown.hidden = false;
+      musicToggleBtn.setAttribute("aria-expanded", "true");
+      if (!ytPlayer) loadYouTubeAPI();
+    });
+  }
+
+  musicHintClose?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    hideMusicHint();
+  });
+
+  // Open / close dropdown
+  musicToggleBtn.addEventListener("click", () => {
+    hideMusicHint();
+    const willOpen = musicDropdown.hidden;
+    musicDropdown.hidden = !willOpen;
+    musicToggleBtn.setAttribute("aria-expanded", String(willOpen));
+    if (willOpen && !ytPlayer) loadYouTubeAPI();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!musicDropdown.hidden && !e.target.closest("#musicMenuWrap")) {
+      musicDropdown.hidden = true;
+      musicToggleBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  musicPlayPauseBtn?.addEventListener("click", togglePlayPause);
+  musicPrevBtn?.addEventListener("click", () => playTrack(currentTrackIdx - 1));
+  musicNextBtn?.addEventListener("click", () => playTrack(currentTrackIdx + 1));
+
+  // Volume slider
+  musicVolumeSlider?.addEventListener("input", () => {
+    volume = Number(musicVolumeSlider.value);
+    if (musicVolumeVal) musicVolumeVal.textContent = `${volume}%`;
+    if (ytPlayer && ytReady) ytPlayer.setVolume(volume);
+  });
+
+  // Select or delete track in playlist
+  musicPlaylistEl?.addEventListener("click", async (e) => {
+    const delBtn = e.target.closest("[data-del-track]");
+    if (delBtn) {
+      const idx = Number(delBtn.dataset.delTrack);
+      playlist.splice(idx, 1);
+      if (currentTrackIdx >= playlist.length) currentTrackIdx = 0;
+      await savePlaylistToDB(playlist);
+      updateMusicUI();
+      return;
+    }
+    const trackBtn = e.target.closest("[data-track-idx]");
+    if (trackBtn) {
+      playTrack(Number(trackBtn.dataset.trackIdx));
+    }
+  });
+
+  // Admin: add new YouTube track
+  musicAddForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const title = (musicNewTitle?.value || "").trim();
+    const ytId = extractYouTubeId(musicNewUrl?.value || "");
+    if (!title || !ytId) {
+      alert("Vui lòng nhập tên bài và đường link YouTube hợp lệ.");
+      return;
+    }
+    playlist.push({
+      id: `bgm-${Date.now()}`,
+      title,
+      youtubeId: ytId,
+    });
+    await savePlaylistToDB(playlist);
+    musicNewTitle.value = "";
+    musicNewUrl.value = "";
+    updateMusicUI();
+  });
+
+  syncMusicAdminUI = () => {
+    if (musicAddForm) musicAddForm.hidden = !isAdminLoggedIn;
+    renderPlaylist();
+  };
+
+  syncMusicAdminUI();
+  updateMusicUI();
+}
+
+/* ==========================================================================
+   Custom YoRHa Tactical Cursor (Activates automatically on mouse movement)
+   ========================================================================== */
+function initCustomCursor() {
+  const dot = document.getElementById("yorhaCursorDot");
+  const ring = document.getElementById("yorhaCursorRing");
+  if (!dot || !ring) return;
+
+  let mouseX = -100;
+  let mouseY = -100;
+  let ringX = -100;
+  let ringY = -100;
+  let isInitialized = false;
+  let isHoveringInteractive = false;
+  let cursorRafId = null;
+
+  function ensureCursorLoop() {
+    if (cursorRafId === null) {
+      cursorRafId = requestAnimationFrame(animateCursor);
+    }
+  }
+
+  const interactiveSelector =
+    'a, button, [role="button"], select, input[type="range"], input[type="checkbox"], label, .project-card';
+  const textSelector =
+    'input[type="text"], input[type="email"], input[type="password"], textarea, [contenteditable="true"]';
+
+  window.addEventListener("pointermove", (e) => {
+    // Only activate for mouse/pen, skip touchscreens
+    if (e.pointerType === "touch") {
+      document.body.classList.remove("has-custom-cursor", "cursor-visible");
+      return;
+    }
+
+    if (!isInitialized) {
+      ringX = e.clientX;
+      ringY = e.clientY;
+      isInitialized = true;
+    }
+
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    document.body.classList.add("has-custom-cursor", "cursor-visible");
+
+    const target = e.target;
+    if (target instanceof Element) {
+      const isText = Boolean(target.closest(textSelector));
+      document.body.classList.toggle("cursor-text", isText);
+
+      isHoveringInteractive = !isText && Boolean(target.closest(interactiveSelector));
+      document.body.classList.toggle("cursor-hover", isHoveringInteractive);
+    }
+
+    ensureCursorLoop();
+  }, { passive: true });
+
+  document.addEventListener("mouseleave", () => {
+    document.body.classList.remove("cursor-visible", "cursor-down");
+  });
+
+  window.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch") return;
+    document.body.classList.add("cursor-down");
+    if (document.body.classList.contains("cursor-text")) return;
+
+    const pulse = document.createElement("span");
+    pulse.className = "yorha-click-pulse";
+    pulse.style.setProperty("--cx", `${e.clientX}px`);
+    pulse.style.setProperty("--cy", `${e.clientY}px`);
+    document.body.appendChild(pulse);
+    pulse.addEventListener("animationend", () => pulse.remove(), { once: true });
+  });
+
+  window.addEventListener("pointerup", () => {
+    document.body.classList.remove("cursor-down");
+  });
+
+  function animateCursor() {
+    if (!isInitialized) {
+      cursorRafId = null;
+      return;
+    }
+
+    const dx = mouseX - ringX;
+    const dy = mouseY - ringY;
+    ringX += dx * 0.24;
+    ringY += dy * 0.24;
+
+    const rot = isHoveringInteractive ? 45 : 0;
+    dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) rotate(45deg)`;
+    ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) rotate(${rot}deg)`;
+
+    // Stop rAF automatically once settled -> 0% idle CPU usage
+    if (Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15) {
+      cursorRafId = requestAnimationFrame(animateCursor);
+    } else {
+      ringX = mouseX;
+      ringY = mouseY;
+      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) rotate(${rot}deg)`;
+      cursorRafId = null;
+    }
+  }
+}
+
+function initCvDownload() {
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-download-cv]");
+    if (!btn) return;
+    const cvUrl = currentProfileData?.about?.cvUrl || "";
+    const fileName = currentProfileData?.about?.cvFileName || "Huynh-Thinh-CV.pdf";
+
+    if (!cvUrl) {
+      alert(t("about.noCvAlert"));
+      return;
+    }
+
+    const a = document.createElement("a");
+    a.href = cvUrl;
+    a.download = fileName;
+    a.target = "_blank";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+}
+
+/* ==========================================================================
+   YoRHa Boot / Loading Screen Controller
+   ========================================================================== */
+const yorhaLoaderEl = document.getElementById("yorhaLoader");
+const loaderBarFillEl = document.getElementById("loaderBarFill");
+const loaderPctEl = document.getElementById("loaderPct");
+const loaderLogEl = document.getElementById("loaderLog");
+
+function setLoaderProgress(pct, message) {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  if (loaderBarFillEl) loaderBarFillEl.style.width = `${clamped}%`;
+  if (loaderPctEl) loaderPctEl.textContent = `${String(clamped).padStart(2, "0")}%`;
+  if (loaderLogEl && message) loaderLogEl.textContent = `> ${message}`;
+}
+
+function waitForImagesReady(maxWaitMs = 3500) {
+  const imgs = Array.from(document.querySelectorAll(".project-thumb-img, #aboutPhotoImg"));
+  const pending = imgs.filter((img) => !img.complete);
+  if (pending.length === 0) return Promise.resolve();
+
+  const imgPromises = pending.map(
+    (img) =>
+      new Promise((resolve) => {
+        img.addEventListener("load", resolve, { once: true });
+        img.addEventListener("error", resolve, { once: true });
+      })
+  );
+
+  return Promise.race([
+    Promise.all(imgPromises),
+    new Promise((resolve) => setTimeout(resolve, maxWaitMs)),
+  ]);
+}
+
+function dismissLoader() {
+  if (!yorhaLoaderEl) return;
+  setLoaderProgress(100, "SYSTEM READY.");
+  setTimeout(() => {
+    yorhaLoaderEl.classList.add("is-done");
+    setTimeout(() => yorhaLoaderEl.remove(), 500);
+  }, 220);
+}
+
+/* ==========================================================================
+   Bootstrap
+   ========================================================================== */
+async function bootstrap() {
+  setLoaderProgress(18, "INITIALIZING INTERFACE...");
+  initCustomCursor();
+  initLanguageSwitcher();
+  initProfile();
+  initNavigation();
+  initCvDownload();
+  initHeroHoverGrid();
+
+  setLoaderProgress(45, "SYNCING CLOUD DATA...");
+  const state = await loadAllPortfolioState({
+    projects: PROJECTS,
+    profile: {
+      about: ABOUT_INFO,
+      journey: CAREER_JOURNEY,
+    },
+    playlist: BGM_PLAYLIST,
+  });
+
+  currentProjects = state.projects;
+  currentProfileData = state.profile;
+
+  setLoaderProgress(75, "BUILDING ARCHIVE & AUDIO...");
+  initBackgroundMusic(state.playlist);
+
+  adminController = initAdminEditor({
+    getProjects: () => currentProjects,
+    onProjectsChange: async (updatedProjects) => {
+      currentProjects = updatedProjects;
+      await saveProjectsToDB(currentProjects);
+      renderTabs();
+      renderProjects();
+    },
+    getProfileData: () => currentProfileData,
+    onProfileDataChange: async (updatedProfile) => {
+      currentProfileData = updatedProfile;
+      await saveProfileDataToDB(currentProfileData);
+      renderAboutAndJourney();
+    },
+    onAuthChange: (loggedIn) => {
+      isAdminLoggedIn = loggedIn;
+      syncMusicAdminUI();
+      renderProjects();
+    },
+  });
+
+  applyLanguage();
+
+  setLoaderProgress(90, "LOADING VISUAL ASSETS...");
+  await Promise.all([
+    waitForImagesReady(1600),
+    document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve(),
+  ]);
+
+  dismissLoader();
+}
+
+bootstrap();

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="mint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f2faf6"/>
+      <stop offset="100%" stop-color="#d5ece2"/>
+    </linearGradient>
+    <linearGradient id="ceramic" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e3e6e8"/>
+    </linearGradient>
+    <linearGradient id="darkbody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#353942"/>
+      <stop offset="100%" stop-color="#191b20"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#mint)"/>
+  <!-- Soft studio shadow -->
+  <ellipse cx="400" cy="365" rx="195" ry="34" fill="#1b3a2e" opacity="0.12"/>
+  <!-- Hard-Surface Sci-Fi Handheld Scanner -->
+  <g transform="translate(400, 240) rotate(-14)">
+    <!-- Handle -->
+    <rect x="-155" y="18" width="110" height="44" rx="14" fill="url(#darkbody)"/>
+    <!-- Main Ceramic Chassis -->
+    <rect x="-110" y="-74" width="250" height="114" rx="24" fill="url(#ceramic)" stroke="#cbd2d6" stroke-width="2"/>
+    <!-- Side titanium vent -->
+    <rect x="-82" y="-12" width="54" height="24" rx="6" fill="#24272e"/>
+    <g stroke="#00d9c0" stroke-width="2.5" stroke-linecap="round">
+      <line x1="-70" y1="-4" x2="-40" y2="-4"/>
+      <line x1="-70" y1="4" x2="-48" y2="4"/>
+    </g>
+    <!-- Screen module -->
+    <rect x="-8" y="-54" width="124" height="72" rx="14" fill="#14181f"/>
+    <!-- Scanner waveform -->
+    <path d="M10 -18 L34 -18 L44 -36 L58 2 L70 -26 L82 -18 L100 -18" stroke="#2ef2d6" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Front lens emitter -->
+    <rect x="136" y="-44" width="22" height="54" rx="8" fill="#22252c"/>
+    <rect x="154" y="-34" width="8" height="34" rx="4" fill="#2ef2d6"/>
+    <!-- Top accent button -->
+    <rect x="-65" y="-82" width="38" height="10" rx="5" fill="#ff6b42"/>
+  </g>
+  <text x="28" y="34" fill="#181313" fill-opacity="0.45" font-family="monospace" font-size="12">MARMOSET · 7.2K TRIS</text>
+</svg>

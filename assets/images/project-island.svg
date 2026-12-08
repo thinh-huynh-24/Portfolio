@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="cozysky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#87c5ff"/>
+      <stop offset="65%" stop-color="#d4ecff"/>
+      <stop offset="100%" stop-color="#fff1db"/>
+    </linearGradient>
+    <linearGradient id="earth" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#b57a50"/>
+      <stop offset="100%" stop-color="#6c4530"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#cozysky)"/>
+  <!-- Fluffy stylized clouds -->
+  <g fill="#ffffff" opacity="0.85">
+    <circle cx="150" cy="140" r="32"/><circle cx="185" cy="134" r="40"/><circle cx="222" cy="144" r="28"/>
+    <circle cx="620" cy="118" r="26"/><circle cx="652" cy="112" r="34"/><circle cx="685" cy="122" r="24"/>
+  </g>
+  <!-- Floating Sky Island -->
+  <g transform="translate(400, 290)">
+    <!-- Rock underside -->
+    <polygon points="-175,0 175,0 92,118 0,148 -105,105" fill="url(#earth)"/>
+    <polygon points="0,0 175,0 92,118 0,148" fill="#5b3926" opacity="0.35"/>
+    <!-- Lush grass cap -->
+    <ellipse cx="0" cy="0" rx="184" ry="44" fill="#57c278"/>
+    <ellipse cx="0" cy="-6" rx="170" ry="34" fill="#77d98b"/>
+    <!-- Waterfall -->
+    <path d="M58 18 L92 18 L104 165 L68 165 Z" fill="#63d3ff" opacity="0.85"/>
+    <!-- Cozy Windmill House -->
+    <g transform="translate(-25, -18)">
+      <rect x="-36" y="-68" width="72" height="68" rx="6" fill="#fff6eb"/>
+      <polygon points="-46,-66 0,-112 46,-66" fill="#f26444"/>
+      <rect x="-12" y="-34" width="24" height="34" rx="12" fill="#5a3d31"/>
+      <!-- Windmill blades -->
+      <g transform="translate(0, -78) rotate(22)" stroke="#3e2a22" stroke-width="5" stroke-linecap="round">
+        <line x1="-48" y1="0" x2="48" y2="0"/>
+        <line x1="0" y1="-48" x2="0" y2="48"/>
+      </g>
+      <circle cx="0" cy="-78" r="7" fill="#eff33a"/>
+    </g>
+    <!-- Stylized Pine Trees -->
+    <g transform="translate(-115, -18)">
+      <polygon points="0,-64 26,-16 -26,-16" fill="#2f8f5b"/>
+      <polygon points="0,-42 32,0 -32,0" fill="#257348"/>
+    </g>
+    <g transform="translate(105, -22)">
+      <polygon points="0,-54 22,-12 -22,-12" fill="#2f8f5b"/>
+      <polygon points="0,-34 28,2 -28,2" fill="#257348"/>
+    </g>
+  </g>
+  <text x="28" y="34" fill="#181313" fill-opacity="0.45" font-family="monospace" font-size="12">STYLIZED DIORAMA · 22K TRIS</text>
+</svg>

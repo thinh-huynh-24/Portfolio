@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 560" width="420" height="560">
+  <rect width="420" height="560" fill="#c8c1ab"/>
+  <!-- Subtle tactical grid -->
+  <g stroke="#454138" stroke-opacity="0.09" stroke-width="1">
+    <path d="M0 70 H420 M0 140 H420 M0 210 H420 M0 280 H420 M0 350 H420 M0 420 H420 M0 490 H420"/>
+    <path d="M70 0 V560 M140 0 V560 M210 0 V560 M280 0 V560 M350 0 V560"/>
+  </g>
+  <!-- Stylized minimal portrait silhouette -->
+  <circle cx="210" cy="198" r="64" fill="#454138" fill-opacity="0.82"/>
+  <path d="M98 440 C102 332 146 286 210 286 C274 286 318 332 322 440 Z" fill="#454138" fill-opacity="0.82"/>
+  <!-- Corner brackets -->
+  <g stroke="#454138" stroke-width="2" fill="none">
+    <path d="M22 44 V22 H44"/>
+    <path d="M398 44 V22 H376"/>
+    <path d="M22 516 V538 H44"/>
+    <path d="M398 516 V538 H376"/>
+  </g>
+  <text x="210" y="496" text-anchor="middle" fill="#454138" font-family="monospace" font-size="13" letter-spacing="2">THAY ẢNH CÁ NHÂN TRONG JS/DATA.JS</text>
+</svg>

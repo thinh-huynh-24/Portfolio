@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="car" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2c2a33"/>
+      <stop offset="100%" stop-color="#141218"/>
+    </linearGradient>
+  </defs>
+  <!-- Bold Acid-Yellow & Charcoal Graphic Studio (Beau Kelsey accent vibe) -->
+  <rect width="800" height="500" fill="#eff33a"/>
+  <polygon points="0,330 800,250 800,500 0,500" fill="#181313"/>
+  <!-- Speed lines -->
+  <g stroke="#ff5d35" stroke-width="4" stroke-linecap="round">
+    <line x1="60" y1="305" x2="240" y2="288"/>
+    <line x1="95" y1="330" x2="215" y2="318" stroke="#668cff"/>
+    <line x1="40" y1="352" x2="180" y2="338" stroke="#ffffff" stroke-opacity="0.5"/>
+  </g>
+  <!-- Stylized Retro-Futuristic Drift Car -->
+  <g transform="translate(425, 290) rotate(-6)">
+    <!-- Shadow -->
+    <ellipse cx="0" cy="64" rx="205" ry="26" fill="#000000" opacity="0.45"/>
+    <!-- Body -->
+    <path d="M-195 36 L-168 -18 L-70 -62 L75 -62 L150 -14 L205 6 L195 44 L-185 44 Z" fill="url(#car)" stroke="#ffffff" stroke-opacity="0.18" stroke-width="2"/>
+    <!-- Windshield -->
+    <polygon points="-62,-52 62,-52 114,-14 -92,-14" fill="#668cff" opacity="0.85"/>
+    <!-- Neon Taillight Bar -->
+    <rect x="-188" y="4" width="44" height="10" rx="4" fill="#ff5d35"/>
+    <!-- Headlight -->
+    <rect x="166" y="10" width="32" height="9" rx="4" fill="#eff33a"/>
+    <!-- Wheels -->
+    <circle cx="-112" cy="44" r="34" fill="#0f0e12" stroke="#eff33a" stroke-width="6"/>
+    <circle cx="-112" cy="44" r="12" fill="#eff33a"/>
+    <circle cx="118" cy="44" r="34" fill="#0f0e12" stroke="#eff33a" stroke-width="6"/>
+    <circle cx="118" cy="44" r="12" fill="#eff33a"/>
+  </g>
+  <!-- Play icon hint -->
+  <circle cx="400" cy="250" r="30" fill="#181313" fill-opacity="0.72"/>
+  <polygon points="393,238 414,250 393,262" fill="#ffffff"/>
+  <text x="28" y="34" fill="#181313" fill-opacity="0.7" font-family="monospace" font-size="12">MOTION REEL · 60 FPS</text>
+</svg>

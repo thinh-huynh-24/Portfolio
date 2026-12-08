@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>thinh.huynh · 3D Artist &amp; Game Creator</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/images/favicon.svg" />
+  <meta name="description" content="Portfolio trưng bày các dự án 3D Models, Game Environments và Video Showreel." />
+
+  <!-- Fonts: Only actively used families (Plus Jakarta Sans + JetBrains Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- YoRHa Boot / Loading Screen (stays until cloud data & assets finish loading) -->
+  <div class="yorha-loader" id="yorhaLoader" role="status" aria-live="polite" aria-label="Loading portfolio">
+    <div class="yorha-loader-box">
+      <div class="yorha-loader-head">
+        <span class="loader-square" aria-hidden="true"></span>
+        <span>LOADING // THINH.HUYNH</span>
+        <span class="yorha-loader-pct" id="loaderPct">00%</span>
+      </div>
+      <div class="yorha-loader-bar-track">
+        <div class="yorha-loader-bar-fill" id="loaderBarFill"></div>
+      </div>
+      <div class="yorha-loader-log" id="loaderLog">&gt; INITIALIZING SYSTEM...</div>
+    </div>
+  </div>
+
+  <!-- Subtle film-grain overlay -->
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Custom YoRHa Tactical Cursor (Desktop fine pointer only) -->
+  <div class="yorha-cursor-ring" id="yorhaCursorRing" aria-hidden="true"></div>
+  <div class="yorha-cursor-dot" id="yorhaCursorDot" aria-hidden="true"></div>
+
+  <!-- Top Navigation Bar (NieR:Automata / YoRHa Tactical Menu Style) -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#top" class="brand-name" id="brandName">
+        <span class="brand-square" aria-hidden="true"></span>
+        <span class="brand-text">thinh.huynh</span>
+      </a>
+
+      <nav class="header-nav" id="headerNav" aria-label="Điều hướng chính">
+        <a href="#top" class="nav-link is-active" data-nav="top">
+          <span class="nav-square" aria-hidden="true"></span>
+          <span data-i18n="nav.welcome">CHÀO MỪNG</span>
+        </a>
+        <a href="#projects" class="nav-link" data-nav="projects">
+          <span class="nav-square" aria-hidden="true"></span>
+          <span data-i18n="nav.project">DỰ ÁN</span>
+        </a>
+        <a href="#about" class="nav-link" data-nav="about">
+          <span class="nav-square" aria-hidden="true"></span>
+          <span data-i18n="nav.about">GIỚI THIỆU</span>
+        </a>
+      </nav>
+
+      <div class="header-admin" id="headerAdmin">
+        <button
+          type="button"
+          class="lang-nav-btn"
+          id="langToggleBtn"
+          hidden
+          title="Đổi ngôn ngữ / Switch language (VI / EN)"
+          aria-label="Đổi ngôn ngữ Tiếng Việt hoặc Tiếng Anh"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M2 12h20" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          </svg>
+          <span id="langCodeLabel">VI</span>
+        </button>
+
+        <div class="music-menu-wrap" id="musicMenuWrap">
+          <button
+            type="button"
+            class="music-nav-btn"
+            id="musicToggleBtn"
+            aria-expanded="false"
+            aria-haspopup="true"
+            title="Mở danh sách nhạc nền YouTube"
+          >
+            <span class="music-bars" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+            </span>
+            <span class="music-label" id="musicLabel">BGM</span>
+          </button>
+
+          <!-- Auto-popup BGM hint on first load -->
+          <div class="music-hint-toast" id="musicHintToast" hidden role="status">
+            <span class="music-hint-text" data-i18n="music.hint">♪ Bấm vào đây để bật nhạc nền</span>
+            <button type="button" class="music-hint-close" id="musicHintClose" aria-label="Đóng thông báo">×</button>
+          </div>
+
+          <!-- YoRHa YouTube BGM Playlist Dropdown -->
+          <div class="music-dropdown" id="musicDropdown" hidden role="dialog" aria-label="Danh sách nhạc nền YouTube">
+            <div class="music-dd-head">
+              <span data-i18n="music.head">ÂM THANH</span>
+              <span class="music-dd-status" id="musicStatusText">TẠM DỪNG</span>
+            </div>
+
+            <div class="music-now-playing" id="musicNowPlaying">Chưa phát nhạc</div>
+
+            <div class="music-transport">
+              <button type="button" class="grid-hud-btn" id="musicPrevBtn" title="Bài trước">⏮</button>
+              <button type="button" class="grid-hud-btn is-active music-play-main" id="musicPlayPauseBtn">▶ PHÁT NHẠC</button>
+              <button type="button" class="grid-hud-btn" id="musicNextBtn" title="Bài tiếp theo">⏭</button>
+            </div>
+
+            <div class="music-volume-row">
+              <span class="music-vol-label" data-i18n="music.volLabel">ÂM LƯỢNG</span>
+              <input
+                type="range"
+                id="musicVolumeSlider"
+                class="music-volume-slider"
+                min="0"
+                max="100"
+                value="40"
+                aria-label="Âm lượng nhạc nền"
+              />
+              <span class="music-vol-val" id="musicVolumeVal">40%</span>
+            </div>
+
+            <div class="music-playlist-label" data-i18n="music.playlistLabel">DANH SÁCH PHÁT</div>
+            <div class="music-playlist" id="musicPlaylist">
+              <!-- Rendered by JS -->
+            </div>
+
+            <!-- Add YouTube Track (chỉ hiện khi đăng nhập Admin) -->
+            <form class="music-add-form" id="musicAddForm" hidden>
+              <div class="music-playlist-label" data-i18n="music.addLabel">THÊM NHẠC TỪ YOUTUBE</div>
+              <input type="text" id="musicNewTitle" class="form-input music-mini-input" placeholder="Tên bài nhạc..." required />
+              <div class="music-add-row">
+                <input type="text" id="musicNewUrl" class="form-input music-mini-input" placeholder="Dán link YouTube..." required />
+                <button type="submit" class="grid-hud-btn is-active">+</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <button type="button" class="admin-nav-btn" id="openLoginBtn">LOGIN</button>
+        <button type="button" class="admin-nav-btn is-primary" id="openNewPostBtn" hidden>+ ĐĂNG BÀI</button>
+        <button type="button" class="admin-nav-btn" id="logoutBtn" hidden>THOÁT</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Welcome / Hero Section (Split 2-Column NieR:Automata YoRHa Style) -->
+    <section class="hero-section" id="welcome">
+      <div class="hero-split">
+        <!-- Left Column: Typography & Intro -->
+        <div class="hero-left">
+          <div class="hero-eyebrow">
+            <span class="eyebrow-square" aria-hidden="true"></span>
+            <span data-i18n="hero.eyebrow">HỒ SƠ // MÔ HÌNH 3D &amp; GAME</span>
+          </div>
+
+          <h1 class="hero-title" id="heroTitle">
+            <span class="hero-greeting-line">
+              <span class="hero-greeting-invert">XIN CHÀO</span><span class="hero-greeting-comma"></span>
+            </span>
+            <span class="hero-name-line">MÌNH LÀ THỊNH</span>
+          </h1>
+
+          <div class="hero-divider" aria-hidden="true"></div>
+
+          <p class="hero-subtitle" id="heroSubtitle">
+            Mình là một người đam mê sáng tạo trong lĩnh vực Game Development và 3D Design. Mình quan tâm đến việc kết hợp tư duy thiết kế, kỹ thuật và nghệ thuật để xây dựng những sản phẩm kỹ thuật số có tính thẩm mỹ và trải nghiệm riêng.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#projects" class="yorha-btn is-primary">
+              <span class="yorha-btn-square" aria-hidden="true"></span>
+              <span data-i18n="hero.viewProject">XEM PROJECT</span>
+            </a>
+            <a href="#about" class="yorha-btn">
+              <span class="yorha-btn-square" aria-hidden="true"></span>
+              <span data-i18n="hero.aboutMe">THÔNG TIN</span>
+            </a>
+            <button type="button" class="yorha-btn" data-download-cv>
+              <span class="yorha-btn-square" aria-hidden="true"></span>
+              <span data-i18n="hero.myCv">MY CV ↓</span>
+            </button>
+          </div>
+
+          <!-- <div class="hero-status-bar">
+            <span>STATUS: ONLINE</span>
+            <span>ROLE: 3D &amp; GAME CREATOR</span>
+          </div> -->
+        </div>
+
+        <!-- Right Column: Borderless Interactive Grid (Hover + Pixel Draw + Snake Game) -->
+        <div class="hero-right">
+          <div class="hero-viewport-frame">
+            <div class="viewport-hud viewport-hud-top">
+              <span id="gridModeLabel">MATRIX // AUTO SIGNAL</span>
+              <span class="viewport-hint" id="gridHintLabel">DI CHUỘT HOẶC CHỌN CHẾ ĐỘ BÊN DƯỚI</span>
+            </div>
+
+            <!-- Interactive Grid Canvas -->
+            <canvas id="heroGridCanvas" class="hero-grid-canvas" aria-label="Bảng lưới tương tác vẽ pixel và chơi rắn săn mồi"></canvas>
+
+            <!-- Snake Game Over Overlay -->
+            <div class="snake-overlay" id="snakeOverlay" hidden>
+              <div class="snake-overlay-box">
+                <div class="snake-overlay-title" data-i18n="grid.gameOverTitle">HỆ THỐNG // KẾT THÚC</div>
+                <div class="snake-overlay-score" id="snakeFinalScore">SCORE: 00</div>
+                <div class="snake-overlay-actions">
+                  <button type="button" class="grid-hud-btn is-active" id="snakeRestartBtn">CHƠI LẠI</button>
+                  <button type="button" class="grid-hud-btn" id="snakeExitBtn">THOÁT</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="viewport-hud viewport-hud-bottom">
+              <span id="gridCoordLabel">CELL: [--, --]</span>
+
+              <div class="grid-controls">
+                <!-- Color Palette for Drawing (hiện khi bật chế độ Vẽ) -->
+                <div class="grid-palette" id="gridPalette" hidden role="radiogroup" aria-label="Chọn màu vẽ">
+                  <button type="button" class="palette-swatch is-active" data-color="#454138" style="background:#454138" title="Than chì"></button>
+                  <button type="button" class="palette-swatch" data-color="#b94e3a" style="background:#b94e3a" title="Đỏ đất"></button>
+                  <button type="button" class="palette-swatch" data-color="#4a6fa5" style="background:#4a6fa5" title="Xanh lam"></button>
+                  <button type="button" class="palette-swatch" data-color="#4d8b63" style="background:#4d8b63" title="Xanh rêu"></button>
+                  <button type="button" class="palette-swatch" data-color="#c99a2e" style="background:#c99a2e" title="Vàng đồng"></button>
+                  <button type="button" class="palette-swatch is-eraser" data-color="eraser" title="Tẩy 1 ô (hoặc chuột phải)"></button>
+                </div>
+
+                <button type="button" class="grid-hud-btn" id="clearDrawBtn" hidden title="Xóa toàn bộ nét vẽ">XÓA</button>
+                <button type="button" class="grid-hud-btn" id="toggleDrawBtn" title="Bật chế độ vẽ pixel nhiều màu">✎ VẼ</button>
+                <button type="button" class="grid-hud-btn" id="toggleSnakeBtn" title="Chơi game Rắn săn mồi (WASD / Phím mũi tên)">▶ SNAKE</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects Section (NieR:Automata / YoRHa Sharp Gallery) -->
+    <section class="projects-section" id="projects">
+      <div class="container">
+        <div class="projects-header">
+          <div class="hero-eyebrow">
+            <span class="eyebrow-square" aria-hidden="true"></span>
+            <span data-i18n="projects.eyebrow">ARCHIVE // SELECTED WORKS</span>
+          </div>
+          <h2 class="projects-heading" data-i18n="projects.heading">PROJECT</h2>
+        </div>
+
+        <!-- Category Tabs (3 mục: Tất cả, 3D Model, Game Project) -->
+        <div class="projects-toolbar">
+          <div class="tabs-bar" id="projectTabs" role="tablist" aria-label="Danh mục dự án">
+            <!-- Rendered by JS -->
+          </div>
+          <div class="media-legend">
+            <span class="legend-item"><span class="legend-square is-img"></span><span data-i18n="projects.legendImg">ẢNH 3D</span></span>
+            <span class="legend-item"><span class="legend-square is-vid"></span><span data-i18n="projects.legendVid">VIDEO / TURNTABLE</span></span>
+          </div>
+        </div>
+
+        <!-- 3-Column Sharp Project Grid -->
+        <div class="projects-grid" id="projectsGrid">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section (YoRHa Personal Profile Dossier) -->
+    <section class="about-section" id="about">
+      <div class="section-inner">
+        <div class="section-header-bar section-header-flex">
+          <div>
+            <div class="hero-eyebrow">
+              <span class="eyebrow-square" aria-hidden="true"></span>
+              <span data-i18n="about.eyebrow">PERSONNEL // PROFILE DATA</span>
+            </div>
+            <h2 class="projects-heading" data-i18n="about.heading">ABOUT</h2>
+          </div>
+          <button type="button" class="admin-nav-btn" id="openProfileEditorBtn" hidden data-i18n="about.editProfile">✎ SỬA THÔNG TIN</button>
+        </div>
+
+        <div class="about-dossier" id="aboutDossier">
+          <!-- Left: Personal Photo Frame -->
+          <div class="about-photo-col">
+            <div class="about-photo-frame">
+              <img
+                id="aboutPhotoImg"
+                class="about-photo-img"
+                src="./assets/images/avatar-placeholder.svg"
+                alt="Ảnh cá nhân Huỳnh Thịnh"
+              />
+            </div>
+            <div class="about-photo-meta">
+              <span data-i18n="about.photoId">MÃ: THINH.HUYNH</span>
+              <span data-i18n="about.photoStatus">TRẠNG THÁI: HOẠT ĐỘNG</span>
+            </div>
+            <button type="button" class="yorha-btn is-primary about-cv-btn" data-download-cv>
+              <span class="yorha-btn-square" aria-hidden="true"></span>
+              <span data-i18n="hero.myCv">TẢI CV ↓</span>
+            </button>
+          </div>
+
+          <!-- Right: Structured Info Table + Bio + Tools -->
+          <div class="about-info-col">
+            <div class="about-info-table" id="aboutInfoTable">
+              <!-- Rendered by JS from ABOUT_INFO -->
+            </div>
+
+            <p class="about-bio" id="aboutBio"></p>
+
+            <div class="about-skills-block">
+              <div class="about-skills-label" data-i18n="about.skillsLabel">CÔNG CỤ &amp; KỸ NĂNG</div>
+              <div class="about-skills-list" id="aboutSkillsList">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Career Journey Timeline (Replaces Testimonials) -->
+    <section class="journey-section" id="journey">
+      <div class="section-inner">
+        <div class="section-header-bar section-header-flex">
+          <div>
+            <div class="hero-eyebrow">
+              <span class="eyebrow-square" aria-hidden="true"></span>
+              <span data-i18n="about.journeyEyebrow">TIMELINE // CAREER LOG</span>
+            </div>
+            <h2 class="projects-heading" data-i18n="about.journeyHeading">HÀNH TRÌNH CÔNG VIỆC</h2>
+          </div>
+          <button type="button" class="admin-nav-btn" id="openJourneyEditorBtn" hidden data-i18n="about.editJourney">✎ SỬA HÀNH TRÌNH</button>
+        </div>
+
+        <div class="journey-timeline" id="journeyTimeline">
+          <!-- Rendered by JS from CAREER_JOURNEY -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer YoRHa Action Bar -->
+  <footer class="site-footer" id="contact">
+    <div class="footer-pills" id="footerPills">
+      <!-- Rendered by JS -->
+    </div>
+    <p class="footer-note" data-i18n="about.footerNote">thinh.huynh · Hồ sơ Phát triển Game &amp; Thiết kế 3D</p>
+  </footer>
+
+  <!-- Project Detail Modal (Supports Image Gallery, Local MP4 Video & YouTube Embed + Lightbox Zoom) -->
+  <div class="modal-backdrop" id="projectModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-heading-group">
+          <span class="modal-category-pill" id="modalCategory"></span>
+          <h2 class="modal-title" id="modalTitle"></h2>
+          <p class="modal-subtitle" id="modalSubtitle"></p>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeProjectModalBtn" aria-label="Đóng chi tiết dự án">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Main Media Stage -->
+      <div class="modal-stage-wrap">
+        <div class="modal-stage" id="modalStage">
+          <!-- Active Image / Video / YouTube rendered by JS -->
+        </div>
+        <div class="modal-caption-bar">
+          <span class="modal-caption" id="modalCaption"></span>
+          <button type="button" class="zoom-btn" id="zoomImageBtn" hidden>Phóng to ảnh ↗</button>
+        </div>
+      </div>
+
+      <!-- Media Strip (Thumbnails to switch between images & videos in the project) -->
+      <div class="modal-thumbs" id="modalThumbs" role="tablist" aria-label="Danh sách ảnh và video của dự án">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Specs & Breakdown -->
+      <div class="modal-body-grid">
+        <div class="modal-description" id="modalDescription"></div>
+        <aside class="modal-specs" id="modalSpecs"></aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal (YoRHa Style) -->
+  <div class="modal-backdrop" id="loginModal" hidden role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal-sheet modal-sheet-xs">
+      <div class="modal-header">
+        <div>
+          <span class="modal-category-pill">SYSTEM // AUTHENTICATION</span>
+          <h2 class="modal-title" id="loginModalTitle">ĐĂNG NHẬP QUẢN TRỊ</h2>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeLoginModalBtn" aria-label="Đóng">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="loginForm" class="yorha-form">
+        <label class="form-field">
+          <span class="form-label">TÀI KHOẢN</span>
+          <input type="text" id="loginUserInput" class="form-input" placeholder="admin" required autocomplete="username" />
+        </label>
+
+        <label class="form-field">
+          <span class="form-label">MẬT KHẨU</span>
+          <input type="password" id="loginPassInput" class="form-input" placeholder="••••••" required autocomplete="current-password" />
+        </label>
+
+        <p class="form-error" id="loginError" hidden>Sai tài khoản hoặc mật khẩu.</p>
+
+        <div class="form-hint-box">
+          <strong>Bản chạy thử local:</strong> Tài khoản <code>admin</code> · Mật khẩu <code>thinh3d</code>.<br />
+          Bài đăng, ảnh &amp; video sẽ lưu bền vững trong trình duyệt (IndexedDB).
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="yorha-btn is-primary">
+            <span class="yorha-btn-square" aria-hidden="true"></span>
+            <span>XÁC NHẬN ĐĂNG NHẬP</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Rich Post Editor Modal (Upload Image/Video, Rich Text, Tags, Software Specs) -->
+  <div class="modal-backdrop" id="editorModal" hidden role="dialog" aria-modal="true" aria-labelledby="editorModalTitle">
+    <div class="modal-sheet modal-sheet-editor">
+      <div class="modal-header">
+        <div>
+          <span class="modal-category-pill" id="editorModeBadge">EDITOR // TẠO BÀI VIẾT MỚI</span>
+          <h2 class="modal-title" id="editorModalTitle">ĐĂNG DỰ ÁN MỚI</h2>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeEditorModalBtn" aria-label="Đóng trình soạn thảo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="postEditorForm" class="editor-form">
+        <!-- Row 1: Title + Category -->
+        <div class="editor-grid-2">
+          <label class="form-field">
+            <span class="form-label">TIÊU ĐỀ DỰ ÁN *</span>
+            <input type="text" id="edTitle" class="form-input" placeholder="VD: Valkyrie-05 Cyberpunk Character" required />
+          </label>
+
+          <label class="form-field">
+            <span class="form-label">DANH MỤC *</span>
+            <select id="edCategory" class="form-input">
+              <option value="3d-models">3D Model</option>
+              <option value="game-projects">Game Project</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Row 2: Subtitle (Full Width) -->
+        <label class="form-field">
+          <span class="form-label">MÔ TẢ NGẮN</span>
+          <input type="text" id="edSubtitle" class="form-input" placeholder="Tóm tắt 1 dòng hiển thị dưới tiêu đề..." />
+        </label>
+
+        <!-- Section: Tags Selector -->
+        <div class="editor-block">
+          <span class="form-label">TAGS (CHỌN NHANH HOẶC NHẬP THÊM)</span>
+          <div class="tag-presets" id="edTagPresets">
+            <!-- Rendered by JS -->
+          </div>
+          <div class="tag-input-row">
+            <input type="text" id="edCustomTagInput" class="form-input" placeholder="Nhập tag tùy chỉnh rồi bấm + hoặc Enter..." />
+            <button type="button" class="grid-hud-btn" id="edAddTagBtn">+ THÊM TAG</button>
+          </div>
+          <div class="selected-tags-list" id="edSelectedTags">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Section: Media Uploader (Ảnh & Video + Kéo thả sắp xếp) -->
+        <div class="editor-block">
+          <span class="form-label">ẢNH &amp; VIDEO DỰ ÁN (KÉO THẢ THẺ ĐỂ ĐỔI THỨ TỰ)</span>
+          <div class="media-upload-bar">
+            <button type="button" class="grid-hud-btn is-active" id="edUploadImageBtn">+ TẢI ẢNH TỪ MÁY</button>
+            <button type="button" class="grid-hud-btn" id="edUploadVideoBtn">+ TẢI VIDEO (.MP4)</button>
+            <div class="media-url-group">
+              <input type="text" id="edVideoUrlInput" class="form-input" placeholder="Hoặc dán link YouTube / link MP4..." />
+              <button type="button" class="grid-hud-btn" id="edAddUrlBtn">+ GẮN LINK</button>
+            </div>
+            <input type="file" id="edImageFileInput" accept="image/*" multiple hidden />
+            <input type="file" id="edVideoFileInput" accept="video/mp4,video/webm" hidden />
+          </div>
+
+          <div class="editor-media-list" id="edMediaList">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Section: Rich Text Editor (Cỡ chữ, Đậm, Nghiêng, Màu chữ) -->
+        <div class="editor-block">
+          <span class="form-label">NỘI DUNG CHI TIẾT (CHỈNH CỠ CHỮ, ĐẬM, NGHIÊNG, MÀU CHỮ)</span>
+          <div class="rte-toolbar" id="rteToolbar" role="toolbar" aria-label="Công cụ định dạng văn bản">
+            <select id="rteFontSize" class="rte-select" title="Cỡ chữ">
+              <option value="2">Cỡ nhỏ (13px)</option>
+              <option value="3" selected>Bình thường (15px)</option>
+              <option value="5">Lớn (20px)</option>
+              <option value="6">Rất lớn (26px)</option>
+            </select>
+
+            <button type="button" class="rte-btn" data-cmd="bold" title="Chữ đậm (Ctrl+B)"><strong>B</strong></button>
+            <button type="button" class="rte-btn" data-cmd="italic" title="Chữ nghiêng (Ctrl+I)"><em>I</em></button>
+            <button type="button" class="rte-btn" data-cmd="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button>
+            <button type="button" class="rte-btn" data-cmd="insertUnorderedList" title="Danh sách">• List</button>
+
+            <div class="rte-divider" aria-hidden="true"></div>
+
+            <div class="rte-colors" title="Đổi màu chữ">
+              <button type="button" class="rte-color-btn" data-forecolor="#454138" style="background:#454138" title="Than chì"></button>
+              <button type="button" class="rte-color-btn" data-forecolor="#b94e3a" style="background:#b94e3a" title="Đỏ đất"></button>
+              <button type="button" class="rte-color-btn" data-forecolor="#4a6fa5" style="background:#4a6fa5" title="Xanh lam"></button>
+              <button type="button" class="rte-color-btn" data-forecolor="#3f7c54" style="background:#3f7c54" title="Xanh rêu"></button>
+              <button type="button" class="rte-color-btn" data-forecolor="#a87918" style="background:#a87918" title="Vàng đồng"></button>
+              <input type="color" id="rteCustomColor" class="rte-color-picker" value="#454138" title="Chọn màu chữ tùy ý" />
+            </div>
+
+            <div class="rte-divider" aria-hidden="true"></div>
+
+            <button type="button" class="rte-btn" data-cmd="removeFormat" title="Xóa định dạng">Tx</button>
+          </div>
+
+          <div
+            id="edRichContent"
+            class="rte-surface"
+            contenteditable="true"
+            data-placeholder="Viết giới thiệu chi tiết về quy trình dựng 3D, ánh sáng, gameplay hoặc thử thách khi làm dự án..."
+          ></div>
+        </div>
+
+        <!-- Section: Software & Technical Specs -->
+        <div class="editor-block">
+          <div class="editor-block-head">
+            <span class="form-label">THÔNG SỐ PHẦN MỀM &amp; KỸ THUẬT</span>
+            <button type="button" class="grid-hud-btn" id="edAddSpecBtn">+ THÊM THÔNG SỐ</button>
+          </div>
+          <div class="editor-specs-list" id="edSpecsList">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Footer Submit Actions -->
+        <div class="editor-submit-bar">
+          <button type="button" class="grid-hud-btn" id="edExportJsonBtn" title="Tải xuống bản sao lưu JSON các dự án">
+            ↓ XUẤT BACKUP JSON
+          </button>
+          <div class="editor-submit-right">
+            <button type="button" class="yorha-btn" id="edCancelBtn">
+              <span class="yorha-btn-square" aria-hidden="true"></span>
+              <span>HỦY</span>
+            </button>
+            <button type="submit" class="yorha-btn is-primary" id="edSaveBtn">
+              <span class="yorha-btn-square" aria-hidden="true"></span>
+              <span>LƯU &amp; ĐĂNG BÀI</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Profile & Career Journey Editor Modal (Admin only) -->
+  <div class="modal-backdrop" id="profileEditorModal" hidden role="dialog" aria-modal="true" aria-labelledby="profileEditorTitle">
+    <div class="modal-sheet modal-sheet-editor">
+      <div class="modal-header">
+        <div>
+          <span class="modal-category-pill">EDITOR // HỒ SƠ &amp; HÀNH TRÌNH</span>
+          <h2 class="modal-title" id="profileEditorTitle">CHỈNH SỬA THÔNG TIN CÁ NHÂN</h2>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeProfileEditorBtn" aria-label="Đóng">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="profileEditorForm" class="editor-form">
+        <!-- Photo + Bio -->
+        <div class="profile-editor-top">
+          <div class="profile-photo-edit">
+            <div class="profile-photo-preview-box">
+              <img id="pfPhotoPreview" src="./assets/images/avatar-placeholder.svg" alt="Ảnh cá nhân" />
+            </div>
+            <button type="button" class="grid-hud-btn is-active" id="pfUploadPhotoBtn">+ TẢI ẢNH CHÂN DUNG</button>
+            <input type="file" id="pfPhotoFileInput" accept="image/*" hidden />
+          </div>
+
+          <div class="profile-bio-edit">
+            <label class="form-field">
+              <span class="form-label">GIỚI THIỆU BẢN THÂN (PHẦN ABOUT)</span>
+              <textarea id="pfBioInput" class="form-input form-textarea" rows="5" placeholder="Viết đoạn giới thiệu bản thân..."></textarea>
+            </label>
+
+            <label class="form-field">
+              <span class="form-label">CÔNG CỤ &amp; KỸ NĂNG (CÁCH NHAU BỞI DẤU PHẨY)</span>
+              <input type="text" id="pfSkillsInput" class="form-input" placeholder="Blender, ZBrush, Unreal Engine 5, Unity..." />
+            </label>
+
+            <div class="form-field">
+              <span class="form-label">FILE CV (.PDF) CHO NÚT MY CV</span>
+              <div class="media-upload-bar">
+                <button type="button" class="grid-hud-btn is-active" id="pfUploadCvBtn">+ TẢI FILE CV (.PDF)</button>
+                <span class="form-label" id="pfCvFileNameLabel" style="align-self:center">Chưa tải file CV</span>
+                <input type="file" id="pfCvFileInput" accept=".pdf,application/pdf" hidden />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Info Rows -->
+        <div class="editor-block">
+          <div class="editor-block-head">
+            <span class="form-label">BẢNG THÔNG TIN (HỌ TÊN, HỌC VẤN, ĐỊA ĐIỂM, EMAIL...)</span>
+            <button type="button" class="grid-hud-btn" id="pfAddRowBtn">+ THÊM DÒNG</button>
+          </div>
+          <div class="editor-specs-list" id="pfRowsList">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Career Journey Milestones -->
+        <div class="editor-block" id="pfJourneyBlock">
+          <div class="editor-block-head">
+            <span class="form-label">HÀNH TRÌNH CÔNG VIỆC (TIMELINE)</span>
+            <button type="button" class="grid-hud-btn" id="pfAddJourneyBtn">+ THÊM MỐC CÔNG VIỆC</button>
+          </div>
+          <div class="pf-journey-list" id="pfJourneyList">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="editor-submit-bar">
+          <span></span>
+          <div class="editor-submit-right">
+            <button type="button" class="yorha-btn" id="pfCancelBtn">
+              <span class="yorha-btn-square" aria-hidden="true"></span>
+              <span>HỦY</span>
+            </button>
+            <button type="submit" class="yorha-btn is-primary">
+              <span class="yorha-btn-square" aria-hidden="true"></span>
+              <span>LƯU THÔNG TIN</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Fullscreen Image Lightbox -->
+  <div class="lightbox-backdrop" id="imageLightbox" hidden role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
+    <button type="button" class="lightbox-close" id="closeLightboxBtn" aria-label="Đóng ảnh phóng to">✕</button>
+    <img id="lightboxImg" src="" alt="" />
+  </div>
+
+  <!-- Hidden YouTube IFrame Player Host for BGM -->
+  <div class="yt-bgm-host" aria-hidden="true">
+    <div id="ytBgmPlayer"></div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

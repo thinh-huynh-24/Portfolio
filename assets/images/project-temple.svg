@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1b3a3a"/>
+      <stop offset="55%" stop-color="#2d5f53"/>
+      <stop offset="100%" stop-color="#152b29"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#ffe8a3" stop-opacity="0.65"/>
+      <stop offset="55%" stop-color="#8de6b6" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#152b29" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="stone" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4e6964"/>
+      <stop offset="100%" stop-color="#243534"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky)"/>
+  <rect width="800" height="500" fill="url(#sun)"/>
+  <!-- Distant forest silhouettes -->
+  <path d="M0 320 L80 230 L150 295 L230 200 L310 290 L490 285 L580 195 L665 280 L740 220 L800 290 L800 500 L0 500 Z" fill="#17302e" opacity="0.7"/>
+  <!-- Sunbeams -->
+  <polygon points="350,0 450,0 590,500 220,500" fill="#fff4c4" opacity="0.08"/>
+  <!-- Ancient Temple Gate -->
+  <g transform="translate(400, 290)">
+    <!-- Steps -->
+    <rect x="-150" y="95" width="300" height="22" rx="4" fill="#2c4340"/>
+    <rect x="-125" y="75" width="250" height="22" rx="4" fill="#354f4b"/>
+    <!-- Pillars -->
+    <rect x="-98" y="-110" width="36" height="190" rx="4" fill="url(#stone)"/>
+    <rect x="62" y="-110" width="36" height="190" rx="4" fill="url(#stone)"/>
+    <!-- Roof lintel -->
+    <polygon points="-138,-110 138,-110 116,-142 -116,-142" fill="#3d5a54"/>
+    <polygon points="-118,-142 118,-142 96,-164 -96,-164" fill="#4f746b"/>
+    <!-- Glowing portal core -->
+    <ellipse cx="0" cy="-12" rx="48" ry="74" fill="#7ff5c2" opacity="0.22"/>
+    <ellipse cx="0" cy="-12" rx="28" ry="48" fill="#d9ffea" opacity="0.45"/>
+    <!-- Glowing Moss accents -->
+    <path d="M-98 -90 Q-75 -72 -62 -95 M62 -65 Q85 -50 98 -70" stroke="#7ff5c2" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.75"/>
+  </g>
+  <!-- Floating magic lanterns -->
+  <g fill="#ffe98a">
+    <circle cx="245" cy="240" r="6"/><circle cx="245" cy="240" r="18" opacity="0.22"/>
+    <circle cx="565" cy="215" r="5"/><circle cx="565" cy="215" r="16" opacity="0.22"/>
+    <circle cx="320" cy="170" r="4"/><circle cx="490" cy="275" r="5"/>
+  </g>
+  <!-- Foreground foliage framing -->
+  <path d="M0 390 Q120 350 230 435 L230 500 L0 500 Z" fill="#102120"/>
+  <path d="M800 380 Q680 340 560 440 L560 500 L800 500 Z" fill="#102120"/>
+  <text x="28" y="34" fill="#ffffff" fill-opacity="0.5" font-family="monospace" font-size="12">UE5 · LUMEN REAL-TIME</text>
+</svg>
