@@ -16,10 +16,13 @@ export const PROFILE = {
   heroSubtitle:
     "Mình là một người đam mê sáng tạo trong lĩnh vực Game Development và 3D Design. Mình quan tâm đến việc kết hợp tư duy thiết kế, kỹ thuật và nghệ thuật để xây dựng những sản phẩm kỹ thuật số có tính thẩm mỹ và trải nghiệm riêng.",
   footerLinks: [
-    { label: "Email", href: "mailto:hello@example.com" },
-    { label: "ArtStation", href: "https://www.artstation.com/", external: true },
-    { label: "GitHub", href: "https://github.com/", external: true },
-    { label: "LinkedIn", href: "https://www.linkedin.com/", external: true },
+    {
+      label: "Email",
+      href: "https://mail.google.com/mail/?view=cm&fs=1&to=huynhquangthinh28@gmail.com",
+      external: true,
+    },
+    { label: "GitHub", href: "https://github.com/thinh-huynh-24", external: true },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/thinh-hhuynh/", external: true },
   ],
 };
 
@@ -54,7 +57,7 @@ export const ABOUT_INFO = {
     { label: "Lĩnh vực", value: "Game Development & 3D Design" },
     { label: "Học vấn", value: "Đại học / Chuyên ngành Thiết kế Game & Đồ họa 3D" },
     { label: "Địa điểm", value: "TP. Hồ Chí Minh, Việt Nam" },
-    { label: "Email", value: "thinh.huynh@example.com" },
+    { label: "Email", value: "huynhquangthinh28@gmail.com" },
     { label: "Trạng thái", value: "Sẵn sàng hợp tác · Freelance & Full-time" },
   ],
   bio: "Mình tập trung kết hợp giữa tư duy mỹ thuật 3D và kỹ thuật game engine để tạo ra các mô hình chuẩn game-ready, môi trường có chiều sâu ánh sáng và trải nghiệm tương tác giàu cảm xúc.",
