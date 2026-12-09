@@ -821,7 +821,7 @@ export function initAdminEditor({
             {
               type: "image",
               src: "./assets/images/project-mech.svg",
-              caption: title,
+              caption: "",
             },
           ];
 
