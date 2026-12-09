@@ -86,10 +86,16 @@
   border-color: rgba(220, 214, 194, 0.28);
 }
 
-[data-theme="dark"] .grid-hud-btn:not(.is-active) {
+[data-theme="dark"] .grid-hud-btn:not(.is-active),
+[data-theme="dark"] .fx-chip-btn:not(.is-active) {
   background: rgba(44, 41, 35, 0.92);
   border-color: rgba(220, 214, 194, 0.42);
   color: var(--ink);
+}
+
+[data-theme="dark"] .grid-fx-bar,
+[data-theme="dark"] .grid-palette {
+  border-right-color: rgba(220, 214, 194, 0.25);
 }
 
 [data-theme="dark"] .snake-overlay {
@@ -1271,12 +1277,48 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
 .grid-controls {
   pointer-events: auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   background: rgba(213, 207, 185, 0.88);
   backdrop-filter: blur(6px);
   padding: 4px 6px;
   border: 1px solid rgba(69, 65, 56, 0.25);
+}
+
+.grid-fx-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
+  border-right: 1px solid rgba(69, 65, 56, 0.22);
+}
+
+.grid-fx-bar[hidden] {
+  display: none;
+}
+
+.fx-chip-btn {
+  border: 1px solid rgba(69, 65, 56, 0.32);
+  background: rgba(213, 207, 185, 0.72);
+  color: var(--ink);
+  padding: 3px 7px;
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.fx-chip-btn:hover,
+.fx-chip-btn.is-active {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
 }
 
 .grid-palette {

@@ -19,7 +19,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./css/style.css?v=28" />
+  <link rel="stylesheet" href="./css/style.css?v=29" />
   <script>
     if (localStorage.getItem("thinh_portfolio_theme") === "dark") {
       document.documentElement.setAttribute("data-theme", "dark");
@@ -266,7 +266,16 @@
                   <button type="button" class="palette-swatch is-eraser" data-color="eraser" title="Tẩy 1 ô (hoặc chuột phải)"></button>
                 </div>
 
+                <!-- Pixel Animation Presets (hiện khi bật chế độ FX) -->
+                <div class="grid-fx-bar" id="gridFxBar" hidden role="radiogroup" aria-label="Chọn hoạt ảnh pixel">
+                  <button type="button" class="fx-chip-btn is-active" data-fx="xmas" title="Giáng sinh: Merry Christmas & Tuyết rơi">❄ XMAS</button>
+                  <button type="button" class="fx-chip-btn" data-fx="newyear" title="Năm mới: Happy New Year & Pháo hoa">★ NEW YEAR</button>
+                  <button type="button" class="fx-chip-btn" data-fx="rain" title="Mưa ma trận kỹ thuật số">▓ RAIN</button>
+                  <button type="button" class="fx-chip-btn" data-fx="wave" title="Sóng nhịp điệu pixel">≈ WAVE</button>
+                </div>
+
                 <button type="button" class="grid-hud-btn" id="clearDrawBtn" hidden title="Xóa toàn bộ nét vẽ">XÓA</button>
+                <button type="button" class="grid-hud-btn" id="toggleFxBtn" title="Bật hoạt ảnh pixel (Giáng sinh, Pháo hoa, Mưa ma trận...)">✦ FX</button>
                 <button type="button" class="grid-hud-btn" id="toggleDrawBtn" title="Bật chế độ vẽ pixel nhiều màu">✎ VẼ</button>
                 <button type="button" class="grid-hud-btn" id="toggleSnakeBtn" title="Chơi game Rắn săn mồi (WASD / Phím mũi tên)">▶ SNAKE</button>
               </div>
@@ -808,6 +817,6 @@
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=28"></script>
+  <script type="module" src="./js/app.js?v=30"></script>
 </body>
 </html>

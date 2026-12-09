@@ -16,7 +16,7 @@ import {
   extractYouTubeId,
 } from "./storage.js?v=13";
 import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=26";
-import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=27";
+import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=28";
 
 /* ==========================================================================
    State
@@ -74,7 +74,9 @@ const gridCoordLabel = document.getElementById("gridCoordLabel");
 const gridModeLabel = document.getElementById("gridModeLabel");
 const gridHintLabel = document.getElementById("gridHintLabel");
 const gridPaletteEl = document.getElementById("gridPalette");
+const gridFxBarEl = document.getElementById("gridFxBar");
 const clearDrawBtn = document.getElementById("clearDrawBtn");
+const toggleFxBtn = document.getElementById("toggleFxBtn");
 const toggleDrawBtn = document.getElementById("toggleDrawBtn");
 const toggleSnakeBtn = document.getElementById("toggleSnakeBtn");
 const snakeOverlayEl = document.getElementById("snakeOverlay");
@@ -417,8 +419,17 @@ function initHeroHoverGrid() {
   let ambientLines = [];
   let lastAmbientSpawn = 0;
 
-  // Mode: "idle" (auto vertical/horizontal lines + hover) | "draw" | "snake"
+  // Mode: "idle" (auto vertical/horizontal lines + hover) | "fx" | "draw" | "snake"
   let mode = "idle";
+  let activeFx = "xmas";
+  let marqueeOffset = 0;
+  let lastMarqueeStep = 0;
+  let snowParticles = [];
+  let snowPiles = new Map();
+  let lastSnowSpawn = 0;
+  let fireworks = [];
+  let lastFireworkSpawn = 0;
+  let rainDrops = [];
   let snake = [];
   let dir = { x: 1, y: 0 };
   let nextDir = { x: 1, y: 0 };
@@ -445,6 +456,345 @@ function initHeroHoverGrid() {
 
     if (mode === "snake" && !snakeGameOver) {
       if (!food || food.x >= cols || food.y >= rows) spawnFood();
+    }
+    if (mode === "fx") {
+      initFxScene(activeFx);
+    }
+  }
+
+  /* ---------- Pixel Bitmap Font (5px tall) & FX Animation Engine ---------- */
+  const PIXEL_FONT = {
+    A: [".##.", "#..#", "####", "#..#", "#..#"],
+    B: ["###.", "#..#", "###.", "#..#", "###."],
+    C: [".###", "#...", "#...", "#...", ".###"],
+    D: ["###.", "#..#", "#..#", "#..#", "###."],
+    E: ["####", "#...", "###.", "#...", "####"],
+    F: ["####", "#...", "###.", "#...", "#..."],
+    G: [".###", "#...", "#.##", "#..#", ".###"],
+    H: ["#..#", "#..#", "####", "#..#", "#..#"],
+    I: ["###", ".#.", ".#.", ".#.", "###"],
+    J: ["..##", "...#", "...#", "#..#", ".##."],
+    K: ["#..#", "#.#.", "##..", "#.#.", "#..#"],
+    L: ["#...", "#...", "#...", "#...", "####"],
+    M: ["#...#", "##.##", "#.#.#", "#...#", "#...#"],
+    N: ["#..#", "##.#", "#.##", "#..#", "#..#"],
+    O: [".##.", "#..#", "#..#", "#..#", ".##."],
+    P: ["###.", "#..#", "###.", "#...", "#..."],
+    Q: [".##.", "#..#", "#..#", "#.##", ".###"],
+    R: ["###.", "#..#", "###.", "#.#.", "#..#"],
+    S: [".###", "#...", ".##.", "...#", "###."],
+    T: ["#####", "..#..", "..#..", "..#..", "..#.."],
+    U: ["#..#", "#..#", "#..#", "#..#", ".##."],
+    V: ["#...#", "#...#", "#...#", ".#.#.", "..#.."],
+    W: ["#...#", "#...#", "#.#.#", "##.##", "#...#"],
+    X: ["#..#", "#..#", ".##.", "#..#", "#..#"],
+    Y: ["#...#", ".#.#.", "..#..", "..#..", "..#.."],
+    Z: ["####", "..#.", ".#..", "#...", "####"],
+    0: [".##.", "#..#", "#..#", "#..#", ".##."],
+    1: [".#.", "##.", ".#.", ".#.", "###"],
+    2: ["###.", "...#", ".##.", "#...", "####"],
+    3: ["###.", "...#", ".##.", "...#", "###."],
+    4: ["#..#", "#..#", "####", "...#", "...#"],
+    5: ["####", "#...", "###.", "...#", "###."],
+    6: [".###", "#...", "###.", "#..#", ".##."],
+    7: ["####", "...#", "..#.", ".#..", ".#.."],
+    8: [".##.", "#..#", ".##.", "#..#", ".##."],
+    9: [".##.", "#..#", ".###", "...#", "###."],
+    "!": ["#", "#", "#", ".", "#"],
+    "★": ["..#..", "#####", ".###.", ".#.#.", "#...#"],
+    " ": ["..", "..", "..", "..", ".."],
+  };
+
+  function buildMarqueePixels(segments) {
+    const pixels = [];
+    let cursorX = 0;
+    for (const seg of segments) {
+      const upper = seg.text.toUpperCase();
+      for (const ch of upper) {
+        const glyph = PIXEL_FONT[ch] || PIXEL_FONT[" "];
+        const w = glyph[0].length;
+        for (let r = 0; r < glyph.length; r++) {
+          for (let c = 0; c < w; c++) {
+            if (glyph[r][c] === "#") {
+              pixels.push({
+                x: cursorX + c,
+                y: r,
+                lightColor: seg.lightColor,
+                darkColor: seg.darkColor,
+              });
+            }
+          }
+        }
+        cursorX += w + 1;
+      }
+    }
+    return { width: cursorX, pixels };
+  }
+
+  const XMAS_MARQUEE = buildMarqueePixels([
+    { text: "★ ", lightColor: "#c99a2e", darkColor: "#f2c64d" },
+    { text: "MERRY ", lightColor: "#b94e3a", darkColor: "#e66b55" },
+    { text: "CHRISTMAS ", lightColor: "#3c7a54", darkColor: "#5bc784" },
+    { text: "★   ", lightColor: "#c99a2e", darkColor: "#f2c64d" },
+  ]);
+
+  const NEWYEAR_MARQUEE = buildMarqueePixels([
+    { text: "★ ", lightColor: "#c99a2e", darkColor: "#f2c64d" },
+    { text: "HAPPY ", lightColor: "#b94e3a", darkColor: "#e66b55" },
+    { text: "NEW YEAR ", lightColor: "#c99a2e", darkColor: "#f2c64d" },
+    { text: "★   ", lightColor: "#4a6fa5", darkColor: "#6fa3e8" },
+  ]);
+
+  function initFxScene(fxId) {
+    activeFx = fxId;
+    marqueeOffset = -cols;
+    lastMarqueeStep = performance.now();
+    snowParticles = [];
+    snowPiles.clear();
+    fireworks = [];
+    rainDrops = [];
+
+    if (fxId === "xmas") {
+      // Pre-populate snow particles across the grid so it starts rich immediately
+      const initialCount = Math.max(18, Math.floor((cols * rows) / 14));
+      const now = performance.now();
+      for (let i = 0; i < initialCount; i++) {
+        snowParticles.push({
+          x: Math.floor(Math.random() * cols),
+          y: Math.floor(Math.random() * rows),
+          speedMs: 170 + Math.random() * 220,
+          lastStep: now - Math.random() * 200,
+          alpha: 0.45 + Math.random() * 0.52,
+          driftChance: 0.28,
+        });
+      }
+    } else if (fxId === "rain") {
+      const now = performance.now();
+      for (let c = 0; c < cols; c++) {
+        rainDrops.push({
+          y: Math.floor(Math.random() * rows) - rows,
+          speedMs: 65 + Math.random() * 95,
+          lastStep: now - Math.random() * 120,
+          tailLen: 4 + Math.floor(Math.random() * 6),
+        });
+      }
+    }
+  }
+
+  function renderMarquee(marqueeData, now, dark, stepMs = 145) {
+    if (now - lastMarqueeStep >= stepMs) {
+      marqueeOffset += 1;
+      if (marqueeOffset > marqueeData.width + 2) {
+        marqueeOffset = -cols;
+      }
+      lastMarqueeStep = now;
+    }
+
+    const baseRow = Math.max(1, Math.floor((rows - 5) / 2));
+    for (const px of marqueeData.pixels) {
+      const gx = px.x - marqueeOffset;
+      const gy = baseRow + px.y;
+      if (gx < 0 || gx >= cols || gy < 0 || gy >= rows) continue;
+      ctx.fillStyle = dark ? px.darkColor : px.lightColor;
+      ctx.fillRect(offsetX + gx * CELL_SIZE, offsetY + gy * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+    }
+  }
+
+  function renderXmasFx(now, dark) {
+    const maxSnow = Math.max(24, Math.floor((cols * rows) / 11));
+    if (snowParticles.length < maxSnow && now - lastSnowSpawn > 130) {
+      snowParticles.push({
+        x: Math.floor(Math.random() * cols),
+        y: 0,
+        speedMs: 165 + Math.random() * 235,
+        lastStep: now,
+        alpha: 0.48 + Math.random() * 0.5,
+        driftChance: 0.3,
+      });
+      lastSnowSpawn = now;
+    }
+
+    // Subtle twinkling stars in upper rows
+    for (let c = 1; c < cols; c += 5) {
+      const r = (c * 7) % Math.max(2, Math.floor(rows * 0.32));
+      const twinkle = Math.sin(now * 0.004 + c * 1.7);
+      if (twinkle > 0.55) {
+        const a = (twinkle - 0.55) * 1.4;
+        ctx.fillStyle = dark
+          ? `rgba(242, 198, 77, ${a.toFixed(2)})`
+          : `rgba(201, 154, 46, ${(a * 0.75).toFixed(2)})`;
+        ctx.fillRect(offsetX + c * CELL_SIZE, offsetY + r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+      }
+    }
+
+    // Settled snow drift at the bottom row (melts gently)
+    for (const [key, expiresAt] of snowPiles) {
+      const remain = expiresAt - now;
+      if (remain <= 0) {
+        snowPiles.delete(key);
+        continue;
+      }
+      const [sc, sr] = key.split(",").map(Number);
+      const fade = Math.min(1, remain / 700) * (dark ? 0.62 : 0.78);
+      ctx.fillStyle = dark
+        ? `rgba(244, 240, 228, ${fade.toFixed(2)})`
+        : `rgba(255, 253, 248, ${fade.toFixed(2)})`;
+      ctx.fillRect(offsetX + sc * CELL_SIZE, offsetY + sr * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+    }
+
+    // Update & render falling snow pixels
+    for (let i = snowParticles.length - 1; i >= 0; i--) {
+      const p = snowParticles[i];
+      if (now - p.lastStep >= p.speedMs) {
+        p.y += 1;
+        if (Math.random() < p.driftChance) {
+          p.x = (p.x + (Math.random() < 0.5 ? -1 : 1) + cols) % cols;
+        }
+        p.lastStep = now;
+      }
+      if (p.y >= rows) {
+        snowPiles.set(`${p.x},${rows - 1}`, now + 1800 + Math.random() * 1400);
+        snowParticles.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = dark
+        ? `rgba(246, 243, 234, ${p.alpha.toFixed(2)})`
+        : `rgba(255, 253, 248, ${(p.alpha * 0.92).toFixed(2)})`;
+      ctx.fillRect(offsetX + p.x * CELL_SIZE, offsetY + p.y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+    }
+
+    // Render crisp scrolling "★ MERRY CHRISTMAS ★" on top
+    renderMarquee(XMAS_MARQUEE, now, dark, 145);
+  }
+
+  function renderNewYearFx(now, dark) {
+    const fwPalette = dark
+      ? ["#e66b55", "#f2c64d", "#6fa3e8", "#5bc784", "#f0ead8"]
+      : ["#b94e3a", "#c99a2e", "#4a6fa5", "#3c7a54", "#454138"];
+
+    if (fireworks.length < 3 && now - lastFireworkSpawn > 720) {
+      const color = fwPalette[Math.floor(Math.random() * fwPalette.length)];
+      fireworks.push({
+        phase: "rocket",
+        x: 2 + Math.floor(Math.random() * Math.max(1, cols - 4)),
+        y: rows - 1,
+        targetY: 2 + Math.floor(Math.random() * Math.max(2, Math.floor(rows * 0.45))),
+        color,
+        lastStep: now,
+        sparks: [],
+      });
+      lastFireworkSpawn = now;
+    }
+
+    for (let i = fireworks.length - 1; i >= 0; i--) {
+      const fw = fireworks[i];
+      if (fw.phase === "rocket") {
+        if (now - fw.lastStep >= 55) {
+          fw.y -= 1;
+          fw.lastStep = now;
+          if (fw.y <= fw.targetY) {
+            fw.phase = "burst";
+            fw.burstAt = now;
+            const dirs = [
+              [1, 0], [-1, 0], [0, 1], [0, -1],
+              [1, 1], [-1, 1], [1, -1], [-1, -1],
+              [2, 1], [-2, 1], [2, -1], [-2, -1],
+            ];
+            fw.sparks = dirs.map(([vx, vy]) => ({
+              x: fw.x,
+              y: fw.y,
+              vx: vx * 0.55,
+              vy: vy * 0.55,
+            }));
+          }
+        }
+        ctx.fillStyle = fw.color;
+        ctx.fillRect(offsetX + fw.x * CELL_SIZE, offsetY + fw.y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+        if (fw.y + 1 < rows) {
+          ctx.globalAlpha = 0.4;
+          ctx.fillRect(offsetX + fw.x * CELL_SIZE, offsetY + (fw.y + 1) * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+          ctx.globalAlpha = 1;
+        }
+      } else {
+        const elapsed = now - fw.burstAt;
+        const duration = 920;
+        if (elapsed >= duration) {
+          fireworks.splice(i, 1);
+          continue;
+        }
+        const progress = elapsed / duration;
+        const alpha = Math.pow(1 - progress, 1.4);
+        ctx.fillStyle = fw.color;
+        ctx.globalAlpha = alpha;
+        for (const sp of fw.sparks) {
+          const sx = Math.round(sp.x + sp.vx * progress * 6);
+          const sy = Math.round(sp.y + sp.vy * progress * 6 + progress * progress * 1.4);
+          if (sx >= 0 && sx < cols && sy >= 0 && sy < rows) {
+            ctx.fillRect(offsetX + sx * CELL_SIZE, offsetY + sy * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    renderMarquee(NEWYEAR_MARQUEE, now, dark, 145);
+  }
+
+  function renderRainFx(now, dark) {
+    for (let c = 0; c < cols; c++) {
+      const drop = rainDrops[c];
+      if (!drop) continue;
+      if (now - drop.lastStep >= drop.speedMs) {
+        drop.y += 1;
+        if (drop.y - drop.tailLen > rows) {
+          drop.y = -Math.floor(Math.random() * 6);
+          drop.speedMs = 65 + Math.random() * 95;
+          drop.tailLen = 4 + Math.floor(Math.random() * 6);
+        }
+        drop.lastStep = now;
+      }
+
+      for (let tIdx = 0; tIdx <= drop.tailLen; tIdx++) {
+        const r = drop.y - tIdx;
+        if (r < 0 || r >= rows) continue;
+        const strength = 1 - tIdx / (drop.tailLen + 1);
+        if (tIdx === 0) {
+          ctx.fillStyle = dark ? "#d8f5df" : "#2d5c40";
+        } else {
+          ctx.fillStyle = dark
+            ? `rgba(91, 199, 132, ${(strength * 0.78).toFixed(2)})`
+            : `rgba(60, 122, 84, ${(strength * 0.72).toFixed(2)})`;
+        }
+        ctx.fillRect(offsetX + c * CELL_SIZE, offsetY + r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+      }
+    }
+  }
+
+  function renderWaveFx(now, dark) {
+    const time = now * 0.0026;
+    const mid = (rows - 1) / 2;
+    const amp = Math.max(2, rows * 0.34);
+
+    for (let c = 0; c < cols; c++) {
+      const y1 = Math.round(mid + Math.sin(c * 0.36 + time) * amp);
+      const y2 = Math.round(mid + Math.cos(c * 0.25 - time * 1.25) * (amp * 0.72));
+      const barTop = Math.min(y1, y2);
+      const barBot = Math.max(y1, y2);
+
+      for (let r = barTop; r <= barBot; r++) {
+        if (r < 0 || r >= rows) continue;
+        const isEdge = r === y1 || r === y2;
+        if (isEdge) {
+          ctx.fillStyle = r === y1
+            ? (dark ? "#e66b55" : "#b94e3a")
+            : (dark ? "#6fa3e8" : "#4a6fa5");
+        } else {
+          ctx.fillStyle = dark
+            ? "rgba(220, 214, 194, 0.22)"
+            : "rgba(69, 65, 56, 0.18)";
+        }
+        ctx.fillRect(offsetX + c * CELL_SIZE, offsetY + r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+      }
     }
   }
 
@@ -492,6 +842,22 @@ function initHeroHoverGrid() {
     });
   }
 
+  // FX preset selection
+  if (gridFxBarEl) {
+    gridFxBarEl.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-fx]");
+      if (!chip) return;
+      const fxId = chip.dataset.fx;
+      initFxScene(fxId);
+      gridFxBarEl
+        .querySelectorAll(".fx-chip-btn")
+        .forEach((btn) => btn.classList.toggle("is-active", btn === chip));
+      if (gridModeLabel) {
+        gridModeLabel.textContent = `${t("grid.modeFx")} // ${fxId.toUpperCase()}`;
+      }
+    });
+  }
+
   function enterIdleMode() {
     mode = "idle";
     snakeGameOver = false;
@@ -499,7 +865,39 @@ function initHeroHoverGrid() {
     if (gridModeLabel) gridModeLabel.textContent = t("grid.modeIdle");
     if (gridHintLabel) gridHintLabel.textContent = t("grid.hintIdle");
     if (gridPaletteEl) gridPaletteEl.hidden = true;
+    if (gridFxBarEl) gridFxBarEl.hidden = true;
     if (clearDrawBtn) clearDrawBtn.hidden = true;
+    if (toggleFxBtn) {
+      toggleFxBtn.textContent = t("grid.btnFx");
+      toggleFxBtn.classList.remove("is-active");
+    }
+    if (toggleDrawBtn) {
+      toggleDrawBtn.textContent = t("grid.btnDraw");
+      toggleDrawBtn.classList.remove("is-active");
+    }
+    if (toggleSnakeBtn) {
+      toggleSnakeBtn.textContent = t("grid.btnSnake");
+      toggleSnakeBtn.classList.remove("is-active");
+    }
+    if (gridCoordLabel) gridCoordLabel.textContent = `${t("grid.cellPrefix")}: [--, --]`;
+  }
+
+  function enterFxMode() {
+    mode = "fx";
+    snakeGameOver = false;
+    ambientLines = [];
+    hoverCells.clear();
+    initFxScene(activeFx);
+    if (snakeOverlayEl) snakeOverlayEl.hidden = true;
+    if (gridModeLabel) gridModeLabel.textContent = `${t("grid.modeFx")} // ${activeFx.toUpperCase()}`;
+    if (gridHintLabel) gridHintLabel.textContent = t("grid.hintFx");
+    if (gridPaletteEl) gridPaletteEl.hidden = true;
+    if (gridFxBarEl) gridFxBarEl.hidden = false;
+    if (clearDrawBtn) clearDrawBtn.hidden = true;
+    if (toggleFxBtn) {
+      toggleFxBtn.textContent = t("grid.btnStopFx");
+      toggleFxBtn.classList.add("is-active");
+    }
     if (toggleDrawBtn) {
       toggleDrawBtn.textContent = t("grid.btnDraw");
       toggleDrawBtn.classList.remove("is-active");
@@ -520,7 +918,12 @@ function initHeroHoverGrid() {
     if (gridModeLabel) gridModeLabel.textContent = t("grid.modeDraw");
     if (gridHintLabel) gridHintLabel.textContent = t("grid.hintDraw");
     if (gridPaletteEl) gridPaletteEl.hidden = false;
+    if (gridFxBarEl) gridFxBarEl.hidden = true;
     if (clearDrawBtn) clearDrawBtn.hidden = false;
+    if (toggleFxBtn) {
+      toggleFxBtn.textContent = t("grid.btnFx");
+      toggleFxBtn.classList.remove("is-active");
+    }
     if (toggleDrawBtn) {
       toggleDrawBtn.textContent = t("grid.btnStopDraw");
       toggleDrawBtn.classList.add("is-active");
@@ -536,23 +939,40 @@ function initHeroHoverGrid() {
     if (mode === "idle") {
       if (gridModeLabel) gridModeLabel.textContent = t("grid.modeIdle");
       if (gridHintLabel) gridHintLabel.textContent = t("grid.hintIdle");
+      if (toggleFxBtn) toggleFxBtn.textContent = t("grid.btnFx");
+      if (toggleDrawBtn) toggleDrawBtn.textContent = t("grid.btnDraw");
+      if (toggleSnakeBtn) toggleSnakeBtn.textContent = t("grid.btnSnake");
+      if (gridCoordLabel) gridCoordLabel.textContent = `${t("grid.cellPrefix")}: [--, --]`;
+    } else if (mode === "fx") {
+      if (gridModeLabel) gridModeLabel.textContent = `${t("grid.modeFx")} // ${activeFx.toUpperCase()}`;
+      if (gridHintLabel) gridHintLabel.textContent = t("grid.hintFx");
+      if (toggleFxBtn) toggleFxBtn.textContent = t("grid.btnStopFx");
       if (toggleDrawBtn) toggleDrawBtn.textContent = t("grid.btnDraw");
       if (toggleSnakeBtn) toggleSnakeBtn.textContent = t("grid.btnSnake");
       if (gridCoordLabel) gridCoordLabel.textContent = `${t("grid.cellPrefix")}: [--, --]`;
     } else if (mode === "draw") {
       if (gridModeLabel) gridModeLabel.textContent = t("grid.modeDraw");
       if (gridHintLabel) gridHintLabel.textContent = t("grid.hintDraw");
+      if (toggleFxBtn) toggleFxBtn.textContent = t("grid.btnFx");
       if (toggleDrawBtn) toggleDrawBtn.textContent = t("grid.btnStopDraw");
       if (toggleSnakeBtn) toggleSnakeBtn.textContent = t("grid.btnSnake");
       if (gridCoordLabel) gridCoordLabel.textContent = `${t("grid.cellPrefix")}: [--, --]`;
     } else if (mode === "snake") {
       if (gridModeLabel) gridModeLabel.textContent = t("grid.modeSnake");
       if (gridHintLabel) gridHintLabel.textContent = t("grid.hintSnake");
+      if (toggleFxBtn) toggleFxBtn.textContent = t("grid.btnFx");
       if (toggleDrawBtn) toggleDrawBtn.textContent = t("grid.btnDraw");
       if (toggleSnakeBtn) toggleSnakeBtn.textContent = t("grid.btnExitSnake");
       updateSnakeScoreHUD();
     }
   };
+
+  if (toggleFxBtn) {
+    toggleFxBtn.addEventListener("click", () => {
+      if (mode === "fx") enterIdleMode();
+      else enterFxMode();
+    });
+  }
 
   if (toggleDrawBtn) {
     toggleDrawBtn.addEventListener("click", () => {
@@ -570,9 +990,12 @@ function initHeroHoverGrid() {
   heroGridCanvas.addEventListener("pointerdown", (e) => {
     if (mode !== "draw") return;
     isDrawing = true;
-    isErasing = e.button === 2 || selectedColor === "eraser";
     heroGridCanvas.setPointerCapture(e.pointerId);
     const { c, r } = getCellFromPointer(e);
+    const existing = paintedCells.get(`${c},${r}`);
+    const isSameColorToggle =
+      selectedColor !== "eraser" && existing && existing.color === selectedColor;
+    isErasing = e.button === 2 || selectedColor === "eraser" || isSameColorToggle;
     paintCell(c, r, isErasing);
   });
 
@@ -709,7 +1132,12 @@ function initHeroHoverGrid() {
     if (gridModeLabel) gridModeLabel.textContent = t("grid.modeSnake");
     if (gridHintLabel) gridHintLabel.textContent = t("grid.hintSnake");
     if (gridPaletteEl) gridPaletteEl.hidden = true;
+    if (gridFxBarEl) gridFxBarEl.hidden = true;
     if (clearDrawBtn) clearDrawBtn.hidden = true;
+    if (toggleFxBtn) {
+      toggleFxBtn.textContent = t("grid.btnFx");
+      toggleFxBtn.classList.remove("is-active");
+    }
     if (toggleDrawBtn) {
       toggleDrawBtn.textContent = t("grid.btnDraw");
       toggleDrawBtn.classList.remove("is-active");
@@ -902,6 +1330,11 @@ function initHeroHoverGrid() {
         ctx.fillStyle = `rgb(${cr}, ${cg}, ${cb})`;
         ctx.fillRect(offsetX + cell.c * CELL_SIZE, offsetY + cell.r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
       }
+    } else if (mode === "fx") {
+      if (activeFx === "xmas") renderXmasFx(now, dark);
+      else if (activeFx === "newyear") renderNewYearFx(now, dark);
+      else if (activeFx === "rain") renderRainFx(now, dark);
+      else if (activeFx === "wave") renderWaveFx(now, dark);
     } else if (mode === "draw") {
       for (const cell of paintedCells.values()) {
         // Invert default charcoal swatch in dark mode so strokes remain visible
