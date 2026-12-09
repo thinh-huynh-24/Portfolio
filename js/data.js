@@ -61,15 +61,41 @@ export const ABOUT_INFO = {
     { label: "Trạng thái", value: "Sẵn sàng hợp tác · Freelance & Full-time" },
   ],
   bio: "Mình tập trung kết hợp giữa tư duy mỹ thuật 3D và kỹ thuật game engine để tạo ra các mô hình chuẩn game-ready, môi trường có chiều sâu ánh sáng và trải nghiệm tương tác giàu cảm xúc.",
+  skillGroups: [
+    {
+      title: "GAME DEVELOPMENT",
+      items: [
+        "Unity",
+        "C#",
+        "Gameplay Programming",
+        "NavMesh AI",
+        "Netcode for GameObjects",
+        "Object Pooling",
+        "Git",
+      ],
+    },
+    {
+      title: "3D ART & MODELING",
+      items: [
+        "Blender",
+        "3D Modeling",
+        "Hard-Surface Modeling",
+        "3D Character Modeling",
+        "UV Mapping",
+        "Texturing",
+      ],
+    },
+    {
+      title: "DESIGN & OTHER TOOLS",
+      items: ["Figma", "UI Design", "Visual Design"],
+    },
+  ],
   skills: [
     "Blender",
     "ZBrush",
     "Substance 3D Painter",
     "Unreal Engine 5",
     "Unity",
-    "PBR Texturing",
-    "Hard-Surface Modeling",
-    "Level Lighting",
   ],
 };
 

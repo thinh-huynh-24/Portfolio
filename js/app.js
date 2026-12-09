@@ -5,7 +5,7 @@ import {
   CAREER_JOURNEY,
   PROJECT_TABS,
   PROJECTS,
-} from "./data.js?v=15";
+} from "./data.js?v=25";
 import {
   loadAllPortfolioState,
   saveProjectsToDB,
@@ -15,7 +15,7 @@ import {
   uploadMediaFile,
   extractYouTubeId,
 } from "./storage.js?v=13";
-import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=24";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=25";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=15";
 
 /* ==========================================================================
@@ -1674,8 +1674,30 @@ function renderAboutAndJourney() {
   }
 
   if (aboutSkillsList) {
-    aboutSkillsList.innerHTML = (about.skills || [])
-      .map((skill) => `<span class="about-skill-tag">${skill}</span>`)
+    const groups =
+      Array.isArray(about.skillGroups) && about.skillGroups.length > 0
+        ? about.skillGroups
+        : Array.isArray(about.skills) && about.skills.length > 0
+        ? [{ title: "", items: about.skills }]
+        : [];
+
+    aboutSkillsList.innerHTML = groups
+      .map(
+        (group) => `
+          <div class="about-skill-group">
+            ${
+              group.title
+                ? `<h3 class="about-skill-group-title"><span class="about-skill-group-sq" aria-hidden="true"></span>${group.title}</h3>`
+                : ""
+            }
+            <div class="about-skill-group-tags">
+              ${(group.items || [])
+                .map((skill) => `<span class="about-skill-tag">${skill}</span>`)
+                .join("")}
+            </div>
+          </div>
+        `
+      )
       .join("");
   }
 

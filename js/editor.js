@@ -143,7 +143,8 @@ export function initAdminEditor({
   const pfUploadPhotoBtn = document.getElementById("pfUploadPhotoBtn");
   const pfPhotoFileInput = document.getElementById("pfPhotoFileInput");
   const pfBioInput = document.getElementById("pfBioInput");
-  const pfSkillsInput = document.getElementById("pfSkillsInput");
+  const pfAddSkillGroupBtn = document.getElementById("pfAddSkillGroupBtn");
+  const pfSkillGroupsList = document.getElementById("pfSkillGroupsList");
   const pfUploadCvBtn = document.getElementById("pfUploadCvBtn");
   const pfCvFileInput = document.getElementById("pfCvFileInput");
   const pfCvFileNameLabel = document.getElementById("pfCvFileNameLabel");
@@ -248,6 +249,7 @@ export function initAdminEditor({
   let pfDraftCvUrl = "";
   let pfDraftCvFileName = "Huynh-Thinh-CV.pdf";
   let pfDraftRows = [];
+  let pfDraftSkillGroups = [];
   let pfDraftJourney = [];
 
   /* ---------- Auth UI ---------- */
@@ -1074,6 +1076,43 @@ export function initAdminEditor({
   });
 
   /* ---------- Profile & Career Journey Editor ---------- */
+  function renderProfileSkillGroups() {
+    if (!pfSkillGroupsList) return;
+    if (pfDraftSkillGroups.length === 0) {
+      pfSkillGroupsList.innerHTML = `<div class="form-hint-box">Chưa có nhóm kỹ năng nào. Bấm <strong>+ THÊM NHÓM</strong> ở trên.</div>`;
+      return;
+    }
+    pfSkillGroupsList.innerHTML = pfDraftSkillGroups
+      .map(
+        (group, idx) => `
+          <div class="pf-skill-group-card" data-pf-sg-idx="${idx}">
+            <div class="pf-skill-group-head">
+              <input
+                type="text"
+                class="form-input"
+                data-pf-sg-title="${idx}"
+                value="${(group.title || "").replace(/"/g, "&quot;")}"
+                placeholder="Tên nhóm (VD: GAME DEVELOPMENT, 3D ART & MODELING...)"
+              />
+              <div class="pf-journey-btns">
+                <button type="button" class="grid-hud-btn" data-pf-sg-up="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
+                <button type="button" class="grid-hud-btn" data-pf-sg-down="${idx}" ${idx === pfDraftSkillGroups.length - 1 ? "disabled" : ""}>↓</button>
+                <button type="button" class="grid-hud-btn" data-pf-sg-del="${idx}">×</button>
+              </div>
+            </div>
+            <input
+              type="text"
+              class="form-input"
+              data-pf-sg-items="${idx}"
+              value="${(group.itemsText ?? (group.items || []).join(", ")).replace(/"/g, "&quot;")}"
+              placeholder="Các kỹ năng cách nhau bởi dấu phẩy (VD: Unity, C#, NavMesh AI, Git...)"
+            />
+          </div>
+        `
+      )
+      .join("");
+  }
+
   function renderProfileRows() {
     if (!pfRowsList) return;
     pfRowsList.innerHTML = pfDraftRows
@@ -1125,17 +1164,34 @@ export function initAdminEditor({
     pfDraftCvUrl = data.about.cvUrl || "";
     pfDraftCvFileName = data.about.cvFileName || "Huynh-Thinh-CV.pdf";
     pfDraftRows = structuredClone(data.about.rows || []);
+    if (Array.isArray(data.about.skillGroups) && data.about.skillGroups.length > 0) {
+      pfDraftSkillGroups = data.about.skillGroups.map((g) => ({
+        title: g.title || "",
+        items: [...(g.items || [])],
+        itemsText: (g.items || []).join(", "),
+      }));
+    } else if (Array.isArray(data.about.skills) && data.about.skills.length > 0) {
+      pfDraftSkillGroups = [
+        {
+          title: "TOOLS & SKILLS",
+          items: [...data.about.skills],
+          itemsText: data.about.skills.join(", "),
+        },
+      ];
+    } else {
+      pfDraftSkillGroups = [];
+    }
     pfDraftJourney = structuredClone(data.journey || []);
 
     if (pfPhotoPreview) pfPhotoPreview.src = pfDraftPhoto;
     if (pfBioInput) pfBioInput.value = data.about.bio || "";
-    if (pfSkillsInput) pfSkillsInput.value = (data.about.skills || []).join(", ");
     if (pfCvFileNameLabel) {
       pfCvFileNameLabel.textContent = pfDraftCvUrl
         ? `✓ ${pfDraftCvFileName}`
         : "Chưa tải file CV";
     }
 
+    renderProfileSkillGroups();
     renderProfileRows();
     renderProfileJourney();
 
@@ -1205,6 +1261,55 @@ export function initAdminEditor({
         pfUploadCvBtn.textContent = origText;
       }
       pfCvFileInput.value = "";
+    }
+  });
+
+  pfAddSkillGroupBtn?.addEventListener("click", () => {
+    pfDraftSkillGroups.push({ title: "", items: [], itemsText: "" });
+    renderProfileSkillGroups();
+  });
+
+  pfSkillGroupsList?.addEventListener("input", (e) => {
+    const tInput = e.target.closest("[data-pf-sg-title]");
+    if (tInput) {
+      pfDraftSkillGroups[Number(tInput.dataset.pfSgTitle)].title = tInput.value;
+      return;
+    }
+    const iInput = e.target.closest("[data-pf-sg-items]");
+    if (iInput) {
+      pfDraftSkillGroups[Number(iInput.dataset.pfSgItems)].itemsText = iInput.value;
+    }
+  });
+
+  pfSkillGroupsList?.addEventListener("click", (e) => {
+    const up = e.target.closest("[data-pf-sg-up]");
+    if (up) {
+      const i = Number(up.dataset.pfSgUp);
+      if (i > 0) {
+        [pfDraftSkillGroups[i - 1], pfDraftSkillGroups[i]] = [
+          pfDraftSkillGroups[i],
+          pfDraftSkillGroups[i - 1],
+        ];
+        renderProfileSkillGroups();
+      }
+      return;
+    }
+    const down = e.target.closest("[data-pf-sg-down]");
+    if (down) {
+      const i = Number(down.dataset.pfSgDown);
+      if (i < pfDraftSkillGroups.length - 1) {
+        [pfDraftSkillGroups[i], pfDraftSkillGroups[i + 1]] = [
+          pfDraftSkillGroups[i + 1],
+          pfDraftSkillGroups[i],
+        ];
+        renderProfileSkillGroups();
+      }
+      return;
+    }
+    const del = e.target.closest("[data-pf-sg-del]");
+    if (del) {
+      pfDraftSkillGroups.splice(Number(del.dataset.pfSgDel), 1);
+      renderProfileSkillGroups();
     }
   });
 
@@ -1289,10 +1394,17 @@ export function initAdminEditor({
       .map((r) => ({ label: r.label.trim(), value: r.value.trim() }))
       .filter((r) => r.label && r.value);
 
-    const cleanSkills = (pfSkillsInput?.value || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const cleanSkillGroups = pfDraftSkillGroups
+      .map((g) => ({
+        title: (g.title || "").trim(),
+        items: (g.itemsText ?? (g.items || []).join(", "))
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      }))
+      .filter((g) => g.title || g.items.length > 0);
+
+    const flatSkills = cleanSkillGroups.flatMap((g) => g.items);
 
     const cleanJourney = pfDraftJourney
       .map((j) => ({
@@ -1312,7 +1424,8 @@ export function initAdminEditor({
           cvFileName: pfDraftCvFileName,
           rows: cleanRows,
           bio: (pfBioInput?.value || "").trim(),
-          skills: cleanSkills,
+          skillGroups: cleanSkillGroups,
+          skills: flatSkills,
         },
         journey: cleanJourney,
       });
