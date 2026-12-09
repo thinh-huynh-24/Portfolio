@@ -16,6 +16,7 @@ const STORE_NAME = "kv";
 const PROJECTS_KEY = "projects_v1";
 const PROFILE_DATA_KEY = "profile_data_v1";
 const PLAYLIST_KEY = "bgm_playlist_v1";
+const TAB_ORDER_KEY = "tab_order_v1";
 
 /* ==========================================================================
    Supabase Client (Lazy ESM Import)
@@ -167,6 +168,7 @@ export async function loadAllPortfolioState({
   projects: fallbackProjects,
   profile: fallbackProfile,
   playlist: fallbackPlaylist,
+  tabOrder: fallbackTabOrder = [],
 }) {
   if (isSupabaseConfigured()) {
     const sb = await getSupabaseClient();
@@ -174,7 +176,7 @@ export async function loadAllPortfolioState({
       const { data, error } = await sb
         .from("portfolio_state")
         .select("key, data")
-        .in("key", [PROJECTS_KEY, PROFILE_DATA_KEY, PLAYLIST_KEY]);
+        .in("key", [PROJECTS_KEY, PROFILE_DATA_KEY, PLAYLIST_KEY, TAB_ORDER_KEY]);
 
       if (error) {
         console.warn("Supabase loadAllPortfolioState error:", error.message);
@@ -183,9 +185,11 @@ export async function loadAllPortfolioState({
         const hasProjects = map.has(PROJECTS_KEY);
         const hasProfile = map.has(PROFILE_DATA_KEY);
         const hasPlaylist = map.has(PLAYLIST_KEY);
+        const hasTabOrder = map.has(TAB_ORDER_KEY);
         const p = map.get(PROJECTS_KEY);
         const pf = map.get(PROFILE_DATA_KEY);
         const pl = map.get(PLAYLIST_KEY);
+        const to = map.get(TAB_ORDER_KEY);
         return {
           projects:
             hasProjects && Array.isArray(p)
@@ -199,17 +203,31 @@ export async function loadAllPortfolioState({
             hasPlaylist && Array.isArray(pl)
               ? pl
               : structuredClone(fallbackPlaylist),
+          tabOrder:
+            hasTabOrder && Array.isArray(to)
+              ? to
+              : [...fallbackTabOrder],
         };
       }
     }
   }
 
-  const [projects, profile, playlist] = await Promise.all([
+  const [projects, profile, playlist, savedTabOrder] = await Promise.all([
     loadSavedProjects(fallbackProjects),
     loadSavedProfileData(fallbackProfile),
     loadSavedPlaylist(fallbackPlaylist),
+    idbGet(TAB_ORDER_KEY),
   ]);
-  return { projects, profile, playlist };
+  return {
+    projects,
+    profile,
+    playlist,
+    tabOrder: Array.isArray(savedTabOrder) ? savedTabOrder : [...fallbackTabOrder],
+  };
+}
+
+export async function saveTabOrderToDB(tabOrder) {
+  return saveState(TAB_ORDER_KEY, tabOrder);
 }
 
 export async function loadSavedProjects(fallbackProjects) {

@@ -94,7 +94,7 @@ export function initAdminEditor({
   const editorModalTitle = document.getElementById("editorModalTitle");
   const postEditorForm = document.getElementById("postEditorForm");
   const edTitle = document.getElementById("edTitle");
-  const edCategory = document.getElementById("edCategory");
+  const edCategoryGroup = document.getElementById("edCategoryGroup");
   const edSubtitle = document.getElementById("edSubtitle");
 
   // Tags
@@ -685,7 +685,17 @@ export function initAdminEditor({
     }
 
     edTitle.value = project?.title || "";
-    edCategory.value = project?.category || "3d-models";
+    const existingCats =
+      Array.isArray(project?.categories) && project.categories.length > 0
+        ? project.categories
+        : project?.category
+        ? [project.category]
+        : ["3d-models"];
+    if (edCategoryGroup) {
+      edCategoryGroup.querySelectorAll('input[name="edCategory"]').forEach((cb) => {
+        cb.checked = existingCats.includes(cb.value);
+      });
+    }
     edSubtitle.value = project?.subtitle || "";
 
     // Tags
@@ -778,14 +788,27 @@ export function initAdminEditor({
             ? `https://img.youtube.com/vi/${coverItem.youtubeId}/hqdefault.jpg`
             : "./assets/images/project-mech.svg");
 
+    const selectedCategories = edCategoryGroup
+      ? Array.from(edCategoryGroup.querySelectorAll('input[name="edCategory"]:checked')).map(
+          (cb) => cb.value
+        )
+      : ["3d-models"];
+
+    if (selectedCategories.length === 0) {
+      alert("Vui lòng chọn ít nhất 1 danh mục (3D Model, 2D hoặc Game Project).");
+      return;
+    }
+
+    const catLabelMap = {
+      "3d-models": "3D Model",
+      "2d-art": "2D",
+      "game-projects": "Game Project",
+    };
+
     const tagLine =
       editorTags.length > 0
         ? editorTags.join(" · ")
-        : edCategory.value === "game-projects"
-        ? "Game Project"
-        : edCategory.value === "2d-art"
-        ? "2D"
-        : "3D Model";
+        : selectedCategories.map((c) => catLabelMap[c] || c).join(" · ");
 
     const cleanHtml = sanitizeRichHtml(edRichContent.innerHTML);
 
@@ -794,7 +817,8 @@ export function initAdminEditor({
       title,
       tag: tagLine,
       tags: [...editorTags],
-      category: edCategory.value,
+      category: selectedCategories[0],
+      categories: selectedCategories,
       cover: coverSrc,
       subtitle: edSubtitle.value.trim() || "Dự án 3D & Game cá nhân.",
       descriptionHtml: cleanHtml || "<p>Chưa có mô tả chi tiết.</p>",

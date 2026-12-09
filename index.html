@@ -15,7 +15,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./css/style.css?v=10" />
+  <link rel="stylesheet" href="./css/style.css?v=13" />
 </head>
 <body>
   <!-- YoRHa Boot / Loading Screen (stays until cloud data & assets finish loading) -->
@@ -471,14 +471,23 @@
             <input type="text" id="edTitle" class="form-input" placeholder="VD: Valkyrie-05 Cyberpunk Character" required />
           </label>
 
-          <label class="form-field">
-            <span class="form-label">DANH MỤC *</span>
-            <select id="edCategory" class="form-input">
-              <option value="3d-models">3D Model</option>
-              <option value="2d-art">2D</option>
-              <option value="game-projects">Game Project</option>
-            </select>
-          </label>
+          <div class="form-field">
+            <span class="form-label">DANH MỤC * (CHỌN 1 HOẶC NHIỀU)</span>
+            <div class="category-checkbox-group" id="edCategoryGroup" role="group" aria-label="Chọn danh mục dự án">
+              <label class="cat-check-chip">
+                <input type="checkbox" name="edCategory" value="3d-models" checked />
+                <span>3D Model</span>
+              </label>
+              <label class="cat-check-chip">
+                <input type="checkbox" name="edCategory" value="2d-art" />
+                <span>2D</span>
+              </label>
+              <label class="cat-check-chip">
+                <input type="checkbox" name="edCategory" value="game-projects" />
+                <span>Game Project</span>
+              </label>
+            </div>
+          </div>
         </div>
 
         <!-- Row 2: Subtitle (Full Width) -->
@@ -695,6 +704,6 @@
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=11"></script>
+  <script type="module" src="./js/app.js?v=13"></script>
 </body>
 </html>

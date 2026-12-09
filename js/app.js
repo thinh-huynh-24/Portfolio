@@ -11,16 +11,18 @@ import {
   saveProjectsToDB,
   saveProfileDataToDB,
   savePlaylistToDB,
+  saveTabOrderToDB,
   uploadMediaFile,
   extractYouTubeId,
-} from "./storage.js?v=3";
-import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=11";
+} from "./storage.js?v=13";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=12";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=11";
 
 /* ==========================================================================
    State
    ========================================================================== */
 let currentLang = "en";
+let currentTabs = [...PROJECT_TABS];
 let activeTab = PROJECT_TABS[0]?.id || "all";
 let currentProjects = [...PROJECTS];
 let currentProfileData = {
@@ -30,6 +32,7 @@ let currentProfileData = {
 let isAdminLoggedIn = false;
 let adminController = null;
 let draggedProjectId = null;
+let draggedTabId = null;
 let activeProject = null;
 let activeMediaIndex = 0;
 
@@ -881,9 +884,16 @@ function initHeroHoverGrid() {
 /* ==========================================================================
    Projects Tabs & 3-Column Grid
    ========================================================================== */
+function getProjectCategories(project) {
+  if (Array.isArray(project?.categories) && project.categories.length > 0) {
+    return project.categories;
+  }
+  return project?.category ? [project.category] : ["3d-models"];
+}
+
 function getTabCount(tabId) {
   if (tabId === "all") return currentProjects.length;
-  return currentProjects.filter((p) => p.category === tabId).length;
+  return currentProjects.filter((p) => getProjectCategories(p).includes(tabId)).length;
 }
 
 function getTabLabel(tab) {
@@ -894,31 +904,56 @@ function getTabLabel(tab) {
   return tab.label;
 }
 
+function applySavedTabOrder(savedOrder) {
+  if (!Array.isArray(savedOrder) || savedOrder.length === 0) {
+    currentTabs = [...PROJECT_TABS];
+    return;
+  }
+  const byId = new Map(PROJECT_TABS.map((tItem) => [tItem.id, tItem]));
+  const ordered = [];
+  for (const id of savedOrder) {
+    if (byId.has(id)) {
+      ordered.push(byId.get(id));
+      byId.delete(id);
+    }
+  }
+  // Append any newly added tabs not yet in savedOrder
+  for (const remaining of byId.values()) {
+    ordered.push(remaining);
+  }
+  currentTabs = ordered;
+}
+
 function renderTabs() {
-  projectTabsEl.innerHTML = PROJECT_TABS.map(
-    (tab) => `
-      <button
-        type="button"
-        role="tab"
-        aria-selected="${activeTab === tab.id}"
-        class="tab-btn ${activeTab === tab.id ? "is-active" : ""}"
-        data-tab-id="${tab.id}"
-      >
-        <span class="tab-btn-left">
-          <span class="tab-square" aria-hidden="true"></span>
-          <span>${getTabLabel(tab)}</span>
-        </span>
-        <span class="tab-count">${String(getTabCount(tab.id)).padStart(2, "0")}</span>
-      </button>
-    `
-  ).join("");
+  projectTabsEl.innerHTML = currentTabs
+    .map(
+      (tab) => `
+        <button
+          type="button"
+          role="tab"
+          aria-selected="${activeTab === tab.id}"
+          class="tab-btn ${activeTab === tab.id ? "is-active" : ""}"
+          data-tab-id="${tab.id}"
+          draggable="${isAdminLoggedIn ? "true" : "false"}"
+          title="${isAdminLoggedIn ? "Kéo thả để đổi vị trí tab" : ""}"
+        >
+          <span class="tab-btn-left">
+            ${isAdminLoggedIn ? '<span class="tab-drag-grip" aria-hidden="true">⋮⋮</span>' : ""}
+            <span class="tab-square" aria-hidden="true"></span>
+            <span>${getTabLabel(tab)}</span>
+          </span>
+          <span class="tab-count">${String(getTabCount(tab.id)).padStart(2, "0")}</span>
+        </button>
+      `
+    )
+    .join("");
 }
 
 function renderProjects() {
   const filtered =
     activeTab === "all"
       ? currentProjects
-      : currentProjects.filter((p) => p.category === activeTab);
+      : currentProjects.filter((p) => getProjectCategories(p).includes(activeTab));
 
   if (filtered.length === 0) {
     projectsGridEl.innerHTML = `<div class="form-hint-box" style="grid-column: 1 / -1; text-align: center; padding: 32px;">ARCHIVE // NO PROJECTS YET</div>`;
@@ -976,6 +1011,72 @@ projectTabsEl.addEventListener("click", (e) => {
   activeTab = btn.dataset.tabId;
   renderTabs();
   renderProjects();
+});
+
+// Drag & Drop Reordering of Category Filter Tabs (Admin only)
+projectTabsEl.addEventListener("dragstart", (e) => {
+  if (!isAdminLoggedIn) return;
+  const btn = e.target.closest("[data-tab-id]");
+  if (!btn) return;
+  draggedTabId = btn.dataset.tabId;
+  btn.classList.add("is-dragging");
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", draggedTabId);
+  }
+});
+
+projectTabsEl.addEventListener("dragover", (e) => {
+  if (!isAdminLoggedIn || !draggedTabId) return;
+  const btn = e.target.closest("[data-tab-id]");
+  if (!btn) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+
+  projectTabsEl
+    .querySelectorAll(".tab-btn.is-drag-over")
+    .forEach((el) => {
+      if (el !== btn) el.classList.remove("is-drag-over");
+    });
+
+  if (btn.dataset.tabId !== draggedTabId) {
+    btn.classList.add("is-drag-over");
+  }
+});
+
+projectTabsEl.addEventListener("dragleave", (e) => {
+  const btn = e.target.closest("[data-tab-id]");
+  if (btn && !btn.contains(e.relatedTarget)) {
+    btn.classList.remove("is-drag-over");
+  }
+});
+
+projectTabsEl.addEventListener("drop", async (e) => {
+  if (!isAdminLoggedIn || !draggedTabId) return;
+  const targetBtn = e.target.closest("[data-tab-id]");
+  if (!targetBtn) return;
+  e.preventDefault();
+
+  const targetId = targetBtn.dataset.tabId;
+  if (targetId === draggedTabId) return;
+
+  const fromIdx = currentTabs.findIndex((tItem) => tItem.id === draggedTabId);
+  const toIdx = currentTabs.findIndex((tItem) => tItem.id === targetId);
+  if (fromIdx < 0 || toIdx < 0) return;
+
+  const [moved] = currentTabs.splice(fromIdx, 1);
+  currentTabs.splice(toIdx, 0, moved);
+  draggedTabId = null;
+
+  renderTabs();
+  await saveTabOrderToDB(currentTabs.map((tItem) => tItem.id));
+});
+
+projectTabsEl.addEventListener("dragend", () => {
+  draggedTabId = null;
+  projectTabsEl
+    .querySelectorAll(".tab-btn.is-dragging, .tab-btn.is-drag-over")
+    .forEach((el) => el.classList.remove("is-dragging", "is-drag-over"));
 });
 
 projectsGridEl.addEventListener("click", async (e) => {
@@ -1102,10 +1203,15 @@ function openProjectModal(projectId) {
   activeProject = project;
   activeMediaIndex = 0;
 
-  const tabObj = PROJECT_TABS.find((tItem) => tItem.id === project.category);
+  const projCats = getProjectCategories(project);
   const enProj = currentLang === "en" ? EN_CONTENT_MAP.projects[project.id] : null;
 
-  modalCategoryEl.textContent = tabObj ? getTabLabel(tabObj) : project.category;
+  modalCategoryEl.textContent = projCats
+    .map((catId) => {
+      const tabObj = PROJECT_TABS.find((tItem) => tItem.id === catId);
+      return tabObj ? getTabLabel(tabObj) : catId;
+    })
+    .join(" · ");
   modalTitleEl.textContent = project.title;
   modalSubtitleEl.textContent = enProj?.subtitle || project.subtitle;
 
@@ -2012,10 +2118,15 @@ async function bootstrap() {
       journey: CAREER_JOURNEY,
     },
     playlist: BGM_PLAYLIST,
+    tabOrder: PROJECT_TABS.map((tItem) => tItem.id),
   });
 
   currentProjects = state.projects;
   currentProfileData = state.profile;
+  applySavedTabOrder(state.tabOrder);
+  if (!currentTabs.some((tItem) => tItem.id === activeTab)) {
+    activeTab = currentTabs[0]?.id || "all";
+  }
 
   setLoaderProgress(75, "BUILDING ARCHIVE & AUDIO...");
   initBackgroundMusic(state.playlist);
@@ -2037,6 +2148,7 @@ async function bootstrap() {
     onAuthChange: (loggedIn) => {
       isAdminLoggedIn = loggedIn;
       syncMusicAdminUI();
+      renderTabs();
       renderProjects();
     },
   });
