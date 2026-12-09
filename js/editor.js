@@ -120,9 +120,10 @@ export function initAdminEditor({
   const rteCustomColor = document.getElementById("rteCustomColor");
   const edRichContent = document.getElementById("edRichContent");
 
-  // Specs
+  // Specs & Related Projects
   const edAddSpecBtn = document.getElementById("edAddSpecBtn");
   const edSpecsList = document.getElementById("edSpecsList");
+  const edRelatedList = document.getElementById("edRelatedList");
 
   // Actions
   const edCancelBtn = document.getElementById("edCancelBtn");
@@ -156,6 +157,7 @@ export function initAdminEditor({
   let editorMedia = [];
   let editorCoverIndex = 0;
   let editorSpecs = [];
+  let editorRelatedIds = [];
   let draggedMediaIdx = null;
 
   // Profile Editor Draft State
@@ -347,7 +349,7 @@ export function initAdminEditor({
               class="form-input editor-media-caption"
               data-caption-idx="${idx}"
               value="${(item.caption || "").replace(/"/g, "&quot;")}"
-              placeholder="Chú thích ảnh / video..."
+              placeholder="Thêm mô tả (tùy chọn, để trống sẽ ẩn)..."
             />
             <div class="editor-media-actions">
               <button type="button" class="grid-hud-btn ${isCover ? "is-active" : ""}" data-set-cover="${idx}">
@@ -378,7 +380,7 @@ export function initAdminEditor({
         editorMedia.push({
           type: "image",
           src: uploadedUrl,
-          caption: file.name.replace(/\.[^.]+$/, ""),
+          caption: "",
         });
       }
       renderMediaList();
@@ -406,7 +408,7 @@ export function initAdminEditor({
       editorMedia.push({
         type: "video",
         src: uploadedUrl,
-        caption: file.name.replace(/\.[^.]+$/, ""),
+        caption: "",
       });
       renderMediaList();
     } catch (err) {
@@ -429,13 +431,13 @@ export function initAdminEditor({
         type: "youtube",
         youtubeId: ytId,
         poster: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`,
-        caption: "YouTube Video Showcase",
+        caption: "",
       });
     } else {
       editorMedia.push({
         type: "video",
         src: raw,
-        caption: "External Video",
+        caption: "",
       });
     }
     edVideoUrlInput.value = "";
@@ -460,7 +462,7 @@ export function initAdminEditor({
         editorMedia.push({
           type: isVideo ? "video" : "image",
           src: uploadedUrl,
-          caption: file.name.replace(/\.[^.]+$/, ""),
+          caption: "",
         });
         renderMediaList();
       }
@@ -670,6 +672,39 @@ export function initAdminEditor({
     renderSpecsUI();
   });
 
+  /* ---------- Related Projects Picker (2-Way Bidirectional) ---------- */
+  function renderRelatedPicker() {
+    if (!edRelatedList) return;
+    const allProjects = getProjects() || [];
+    const others = allProjects.filter((p) => p.id !== editingProjectId);
+
+    if (others.length === 0) {
+      edRelatedList.innerHTML = `<div class="form-hint-box" style="grid-column:1/-1">Chưa có dự án nào khác để liên kết.</div>`;
+      return;
+    }
+
+    edRelatedList.innerHTML = others
+      .map((p) => {
+        const checked = editorRelatedIds.includes(p.id);
+        const catText = (
+          Array.isArray(p.categories) && p.categories.length
+            ? p.categories
+            : [p.category || "3d-models"]
+        ).join(" · ");
+        return `
+          <label class="ed-related-option">
+            <input type="checkbox" name="edRelated" value="${p.id}" ${checked ? "checked" : ""} />
+            <img src="${p.cover || "./assets/images/project-mech.svg"}" alt="" />
+            <span class="ed-related-option-info">
+              <span class="ed-related-option-title">${p.title}</span>
+              <span class="ed-related-option-cat">${catText}</span>
+            </span>
+          </label>
+        `;
+      })
+      .join("");
+  }
+
   /* ---------- Open / Close Editor ---------- */
   function openEditor(project = null) {
     if (!editorModal) return;
@@ -740,6 +775,17 @@ export function initAdminEditor({
           { label: "Năm", value: String(new Date().getFullYear()) },
         ];
     renderSpecsUI();
+
+    // Related Projects (include both direct relatedIds & reverse links)
+    const allProjects = getProjects() || [];
+    const directIds = Array.isArray(project?.relatedIds) ? project.relatedIds : [];
+    const reverseIds = project
+      ? allProjects
+          .filter((p) => p.id !== project.id && Array.isArray(p.relatedIds) && p.relatedIds.includes(project.id))
+          .map((p) => p.id)
+      : [];
+    editorRelatedIds = Array.from(new Set([...directIds, ...reverseIds]));
+    renderRelatedPicker();
 
     editorModal.hidden = false;
     document.body.style.overflow = "hidden";
@@ -813,13 +859,22 @@ export function initAdminEditor({
 
     const cleanHtml = sanitizeRichHtml(edRichContent.innerHTML);
 
+    const selectedRelatedIds = edRelatedList
+      ? Array.from(edRelatedList.querySelectorAll('input[name="edRelated"]:checked')).map(
+          (cb) => cb.value
+        )
+      : [];
+
+    const projectId = editingProjectId || `proj-${Date.now()}`;
+
     const newProject = {
-      id: editingProjectId || `proj-${Date.now()}`,
+      id: projectId,
       title,
       tag: tagLine,
       tags: [...editorTags],
       category: selectedCategories[0],
       categories: selectedCategories,
+      relatedIds: selectedRelatedIds,
       cover: coverSrc,
       subtitle: edSubtitle.value.trim() || "Dự án 3D & Game cá nhân.",
       descriptionHtml: cleanHtml || "<p>Chưa có mô tả chi tiết.</p>",
@@ -834,6 +889,19 @@ export function initAdminEditor({
       if (idx >= 0) list[idx] = newProject;
     } else {
       list.unshift(newProject);
+    }
+
+    // Sync 2-way (bidirectional) links on all other projects
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      if (p.id === projectId) continue;
+      const prevLinks = Array.isArray(p.relatedIds) ? p.relatedIds : [];
+      const shouldLink = selectedRelatedIds.includes(p.id);
+      if (shouldLink && !prevLinks.includes(projectId)) {
+        list[i] = { ...p, relatedIds: [...prevLinks, projectId] };
+      } else if (!shouldLink && prevLinks.includes(projectId)) {
+        list[i] = { ...p, relatedIds: prevLinks.filter((rid) => rid !== projectId) };
+      }
     }
 
     await onProjectsChange(list);

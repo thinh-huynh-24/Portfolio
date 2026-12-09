@@ -15,7 +15,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./css/style.css?v=16" />
+  <link rel="stylesheet" href="./css/style.css?v=17" />
 </head>
 <body>
   <!-- YoRHa Boot / Loading Screen (stays until cloud data & assets finish loading) -->
@@ -360,48 +360,64 @@
     <p class="footer-note" data-i18n="about.footerNote">thinh.huynh · Hồ sơ Phát triển Game &amp; Thiết kế 3D</p>
   </footer>
 
-  <!-- Project Detail Modal (Supports Image Gallery, Local MP4 Video & YouTube Embed + Lightbox Zoom) -->
+  <!-- Project Detail Modal (Supports Image Gallery, Local MP4 Video & YouTube Embed + Related Projects Side Panel) -->
   <div class="modal-backdrop" id="projectModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <div class="modal-heading-group">
-          <span class="modal-category-pill" id="modalCategory"></span>
-          <h2 class="modal-title" id="modalTitle"></h2>
-          <p class="modal-subtitle" id="modalSubtitle"></p>
-        </div>
-        <button type="button" class="modal-close-btn" id="closeProjectModalBtn" aria-label="Đóng chi tiết dự án">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Main Media Stage -->
-      <div class="modal-stage-wrap">
-        <div class="modal-stage-frame">
-          <div class="modal-stage" id="modalStage">
-            <!-- Active Image / Video / YouTube rendered by JS -->
+    <div class="modal-layout-wrap" id="modalLayoutWrap">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div class="modal-heading-group">
+            <span class="modal-category-pill" id="modalCategory"></span>
+            <h2 class="modal-title" id="modalTitle"></h2>
+            <p class="modal-subtitle" id="modalSubtitle"></p>
           </div>
-          <button type="button" class="stage-nav-btn is-prev" id="stagePrevBtn" hidden aria-label="Ảnh hoặc video trước">←</button>
-          <button type="button" class="stage-nav-btn is-next" id="stageNextBtn" hidden aria-label="Ảnh hoặc video tiếp theo">→</button>
-          <span class="stage-counter" id="stageCounter" hidden>01 / 01</span>
+          <button type="button" class="modal-close-btn" id="closeProjectModalBtn" aria-label="Đóng chi tiết dự án">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
         </div>
-        <div class="modal-caption-bar">
-          <span class="modal-caption" id="modalCaption"></span>
-          <button type="button" class="zoom-btn" id="zoomImageBtn" hidden>Phóng to ảnh ↗</button>
+
+        <!-- Main Media Stage -->
+        <div class="modal-stage-wrap">
+          <div class="modal-stage-frame">
+            <div class="modal-stage" id="modalStage">
+              <!-- Active Image / Video / YouTube rendered by JS -->
+            </div>
+            <button type="button" class="stage-nav-btn is-prev" id="stagePrevBtn" hidden aria-label="Ảnh hoặc video trước">←</button>
+            <button type="button" class="stage-nav-btn is-next" id="stageNextBtn" hidden aria-label="Ảnh hoặc video tiếp theo">→</button>
+            <span class="stage-counter" id="stageCounter" hidden>01 / 01</span>
+          </div>
+          <div class="modal-caption-bar">
+            <span class="modal-caption" id="modalCaption"></span>
+            <button type="button" class="zoom-btn" id="zoomImageBtn" hidden>Phóng to ảnh ↗</button>
+          </div>
+        </div>
+
+        <!-- Media Strip (Thumbnails to switch between images & videos in the project) -->
+        <div class="modal-thumbs" id="modalThumbs" role="tablist" aria-label="Danh sách ảnh và video của dự án">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Specs & Breakdown -->
+        <div class="modal-body-grid">
+          <div class="modal-description" id="modalDescription"></div>
+          <aside class="modal-specs" id="modalSpecs"></aside>
         </div>
       </div>
 
-      <!-- Media Strip (Thumbnails to switch between images & videos in the project) -->
-      <div class="modal-thumbs" id="modalThumbs" role="tablist" aria-label="Danh sách ảnh và video của dự án">
-        <!-- Rendered by JS -->
-      </div>
-
-      <!-- Specs & Breakdown -->
-      <div class="modal-body-grid">
-        <div class="modal-description" id="modalDescription"></div>
-        <aside class="modal-specs" id="modalSpecs"></aside>
-      </div>
+      <!-- Related Projects Side Panel (hiện kế bên khi có project liên quan) -->
+      <aside class="related-panel" id="relatedPanel" hidden aria-label="Related Projects">
+        <div class="related-panel-head">
+          <span class="related-head-left">
+            <span class="eyebrow-square" aria-hidden="true"></span>
+            <span>RELATED PROJECTS</span>
+          </span>
+          <span class="related-count" id="relatedCount">00</span>
+        </div>
+        <div class="related-cards-list" id="relatedCardsList">
+          <!-- Rendered by JS -->
+        </div>
+      </aside>
     </div>
   </div>
 
@@ -589,6 +605,14 @@
           </div>
         </div>
 
+        <!-- Section: Related Projects (2-Way Bidirectional Link) -->
+        <div class="editor-block">
+          <span class="form-label">PROJECT LIÊN QUAN (LIÊN KẾT 2 CHIỀU — MỞ 1 TRONG 2 ĐỀU HIỆN NHAU)</span>
+          <div class="editor-related-list" id="edRelatedList">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
         <!-- Footer Submit Actions -->
         <div class="editor-submit-bar">
           <button type="button" class="grid-hud-btn" id="edExportJsonBtn" title="Tải xuống bản sao lưu JSON các dự án">
@@ -708,6 +732,6 @@
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=16"></script>
+  <script type="module" src="./js/app.js?v=21"></script>
 </body>
 </html>

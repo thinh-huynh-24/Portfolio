@@ -15,7 +15,7 @@ import {
   uploadMediaFile,
   extractYouTubeId,
 } from "./storage.js?v=13";
-import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=15";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=21";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=15";
 
 /* ==========================================================================
@@ -104,6 +104,9 @@ const zoomImageBtn = document.getElementById("zoomImageBtn");
 const modalThumbsEl = document.getElementById("modalThumbs");
 const modalDescriptionEl = document.getElementById("modalDescription");
 const modalSpecsEl = document.getElementById("modalSpecs");
+const relatedPanelEl = document.getElementById("relatedPanel");
+const relatedCountEl = document.getElementById("relatedCount");
+const relatedCardsListEl = document.getElementById("relatedCardsList");
 
 const imageLightboxEl = document.getElementById("imageLightbox");
 const lightboxImgEl = document.getElementById("lightboxImg");
@@ -1104,7 +1107,13 @@ projectsGridEl.addEventListener("click", async (e) => {
     const id = deleteBtn.dataset.deleteProject;
     const proj = currentProjects.find((p) => p.id === id);
     if (proj && confirm(`Bạn có chắc muốn xóa dự án "${proj.title}" không?`)) {
-      currentProjects = currentProjects.filter((p) => p.id !== id);
+      currentProjects = currentProjects
+        .filter((p) => p.id !== id)
+        .map((p) =>
+          Array.isArray(p.relatedIds) && p.relatedIds.includes(id)
+            ? { ...p, relatedIds: p.relatedIds.filter((rid) => rid !== id) }
+            : p
+        );
       await saveProjectsToDB(currentProjects);
       renderTabs();
       renderProjects();
@@ -1257,9 +1266,82 @@ function openProjectModal(projectId) {
   buildModalThumbs();
   preloadProjectMedia(project);
   renderModalMedia();
+  renderRelatedProjectsPanel(project);
   projectModalEl.hidden = false;
   document.body.style.overflow = "hidden";
+  const sheet = projectModalEl.querySelector(".modal-sheet");
+  if (sheet) sheet.scrollTop = 0;
 }
+
+function getRelatedProjects(project) {
+  if (!project) return [];
+  const direct = Array.isArray(project.relatedIds) ? project.relatedIds : [];
+  const relatedSet = new Set(direct);
+
+  // Also include reverse links in case another project references this one
+  for (const p of currentProjects) {
+    if (p.id !== project.id && Array.isArray(p.relatedIds) && p.relatedIds.includes(project.id)) {
+      relatedSet.add(p.id);
+    }
+  }
+
+  return currentProjects.filter((p) => p.id !== project.id && relatedSet.has(p.id));
+}
+
+function renderRelatedProjectsPanel(project) {
+  if (!relatedPanelEl || !relatedCardsListEl) return;
+  const related = getRelatedProjects(project);
+
+  if (related.length === 0) {
+    relatedPanelEl.hidden = true;
+    relatedCardsListEl.innerHTML = "";
+    return;
+  }
+
+  relatedPanelEl.hidden = false;
+  if (relatedCountEl) {
+    relatedCountEl.textContent = String(related.length).padStart(2, "0");
+  }
+
+  relatedCardsListEl.innerHTML = related
+    .map((rel) => {
+      const catText = getProjectCategories(rel)
+        .map((catId) => {
+          const tabObj = PROJECT_TABS.find((tItem) => tItem.id === catId);
+          return tabObj ? getTabLabel(tabObj) : catId;
+        })
+        .join(" · ");
+      return `
+        <article class="related-card" data-open-related="${rel.id}" tabindex="0" role="button" aria-label="Xem dự án liên quan ${rel.title}">
+          <div class="related-card-thumb">
+            <img src="${rel.cover}" alt="${rel.title}" loading="lazy" decoding="async" />
+            <span class="related-card-arrow" aria-hidden="true">↗</span>
+          </div>
+          <div class="related-card-body">
+            <span class="related-card-title">${rel.title}</span>
+            <span class="related-card-cat">${catText}</span>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+}
+
+relatedCardsListEl?.addEventListener("click", (e) => {
+  const card = e.target.closest("[data-open-related]");
+  if (!card) return;
+  openProjectModal(card.dataset.openRelated);
+});
+
+relatedCardsListEl?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    const card = e.target.closest("[data-open-related]");
+    if (card) {
+      e.preventDefault();
+      openProjectModal(card.dataset.openRelated);
+    }
+  }
+});
 
 function preloadProjectMedia(project) {
   if (!project?.media) return;
@@ -1310,8 +1392,19 @@ function renderModalMedia() {
   const item = activeProject.media[activeMediaIndex];
   if (!item) return;
 
-  modalCaptionEl.textContent = item.caption || "";
-  zoomImageBtn.hidden = item.type !== "image";
+  const captionText = (item.caption || "").trim();
+  const hasCaption = captionText.length > 0;
+  const showZoom = item.type === "image";
+
+  modalCaptionEl.textContent = captionText;
+  modalCaptionEl.hidden = !hasCaption;
+  zoomImageBtn.hidden = !showZoom;
+
+  const captionBar = modalCaptionEl.closest(".modal-caption-bar");
+  if (captionBar) {
+    captionBar.hidden = !hasCaption && !showZoom;
+    captionBar.style.justifyContent = hasCaption ? "space-between" : "flex-end";
+  }
 
   if (item.type === "image") {
     // Reuse existing <img> node when switching image -> image (zero DOM teardown)
@@ -1468,7 +1561,7 @@ function closeProjectModal() {
 
 closeProjectModalBtn.addEventListener("click", closeProjectModal);
 projectModalEl.addEventListener("click", (e) => {
-  if (e.target === projectModalEl) closeProjectModal();
+  if (e.target === projectModalEl || e.target.id === "modalLayoutWrap") closeProjectModal();
 });
 
 // Lightbox
