@@ -134,6 +134,16 @@ export function initAdminEditor({
   const edExportJsonBtn = document.getElementById("edExportJsonBtn");
 
   // Profile & Journey Editor Modal
+  const openHeroEditorBtn = document.getElementById("openHeroEditorBtn");
+  const heroEditorModal = document.getElementById("heroEditorModal");
+  const closeHeroEditorBtn = document.getElementById("closeHeroEditorBtn");
+  const heroEditorForm = document.getElementById("heroEditorForm");
+  const heEyebrowInput = document.getElementById("heEyebrowInput");
+  const heGreetingInput = document.getElementById("heGreetingInput");
+  const heNameInput = document.getElementById("heNameInput");
+  const heSubtitleInput = document.getElementById("heSubtitleInput");
+  const heCancelBtn = document.getElementById("heCancelBtn");
+
   const openProfileEditorBtn = document.getElementById("openProfileEditorBtn");
   const openJourneyEditorBtn = document.getElementById("openJourneyEditorBtn");
   const profileEditorModal = document.getElementById("profileEditorModal");
@@ -259,6 +269,7 @@ export function initAdminEditor({
     if (logoutBtn) logoutBtn.hidden = !isAdmin;
     if (openProfileEditorBtn) openProfileEditorBtn.hidden = !isAdmin;
     if (openJourneyEditorBtn) openJourneyEditorBtn.hidden = !isAdmin;
+    if (openHeroEditorBtn) openHeroEditorBtn.hidden = !isAdmin;
     onAuthChange(isAdmin);
   }
 
@@ -1417,7 +1428,9 @@ export function initAdminEditor({
       .filter((j) => j.period || j.role);
 
     if (onProfileDataChange) {
+      const prev = getProfileData ? getProfileData() : {};
       await onProfileDataChange({
+        ...prev,
         about: {
           photo: pfDraftPhoto,
           cvUrl: pfDraftCvUrl,
@@ -1433,10 +1446,59 @@ export function initAdminEditor({
     closeProfileEditor();
   });
 
-  // Escape closes login/editor/profile modals
+  /* ---------- Hero Editor Modal ---------- */
+  function openHeroEditor() {
+    if (!heroEditorModal || !getProfileData) return;
+    const data = getProfileData();
+    const hero = data.hero || {};
+    const curEyebrow = document.getElementById("heroEyebrowText")?.textContent?.trim() || "";
+    const curGreeting = document.querySelector("#heroTitle .hero-greeting-invert")?.textContent?.trim() || "HELLO";
+    const curName = document.querySelector("#heroTitle .hero-name-line")?.textContent?.trim() || "I'M THINH";
+    const curSubtitle = document.getElementById("heroSubtitle")?.textContent?.trim() || "";
+
+    if (heEyebrowInput) heEyebrowInput.value = hero.eyebrow || curEyebrow;
+    if (heGreetingInput) heGreetingInput.value = hero.greeting || curGreeting;
+    if (heNameInput) heNameInput.value = hero.name || curName;
+    if (heSubtitleInput) heSubtitleInput.value = hero.subtitle || curSubtitle;
+
+    heroEditorModal.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeHeroEditor() {
+    if (!heroEditorModal) return;
+    heroEditorModal.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  openHeroEditorBtn?.addEventListener("click", openHeroEditor);
+  closeHeroEditorBtn?.addEventListener("click", closeHeroEditor);
+  heCancelBtn?.addEventListener("click", closeHeroEditor);
+  heroEditorModal?.addEventListener("click", (e) => {
+    if (e.target === heroEditorModal) closeHeroEditor();
+  });
+
+  heroEditorForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!onProfileDataChange || !getProfileData) return;
+    const prev = getProfileData();
+    await onProfileDataChange({
+      ...prev,
+      hero: {
+        eyebrow: (heEyebrowInput?.value || "").trim(),
+        greeting: (heGreetingInput?.value || "").trim() || "HELLO",
+        name: (heNameInput?.value || "").trim() || "I'M THINH",
+        subtitle: (heSubtitleInput?.value || "").trim(),
+      },
+    });
+    closeHeroEditor();
+  });
+
+  // Escape closes login/editor/profile/hero modals
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (profileEditorModal && !profileEditorModal.hidden) closeProfileEditor();
+    if (heroEditorModal && !heroEditorModal.hidden) closeHeroEditor();
+    else if (profileEditorModal && !profileEditorModal.hidden) closeProfileEditor();
     else if (editorModal && !editorModal.hidden) closeEditor();
     else if (loginModal && !loginModal.hidden) closeLoginModal();
   });

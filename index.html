@@ -15,7 +15,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./css/style.css?v=25" />
+  <link rel="stylesheet" href="./css/style.css?v=26" />
 </head>
 <body>
   <!-- YoRHa Boot / Loading Screen (stays until cloud data & assets finish loading) -->
@@ -166,9 +166,12 @@
       <div class="hero-split">
         <!-- Left Column: Typography & Intro -->
         <div class="hero-left">
-          <div class="hero-eyebrow">
-            <span class="eyebrow-square" aria-hidden="true"></span>
-            <span data-i18n="hero.eyebrow">HỒ SƠ // MÔ HÌNH 3D &amp; GAME</span>
+          <div class="hero-top-row">
+            <div class="hero-eyebrow">
+              <span class="eyebrow-square" aria-hidden="true"></span>
+              <span id="heroEyebrowText" data-i18n="hero.eyebrow">PORTFOLIO // 3D &amp; GAME CREATOR</span>
+            </div>
+            <button type="button" class="admin-nav-btn" id="openHeroEditorBtn" hidden>✎ EDIT HERO</button>
           </div>
 
           <h1 class="hero-title" id="heroTitle">
@@ -719,6 +722,60 @@
     </div>
   </div>
 
+  <!-- Hero Editor Modal (Admin only) -->
+  <div class="modal-backdrop" id="heroEditorModal" hidden role="dialog" aria-modal="true" aria-labelledby="heroEditorTitle">
+    <div class="modal-sheet modal-sheet-sm">
+      <div class="modal-header">
+        <div>
+          <span class="modal-category-pill">EDITOR // WELCOME HERO</span>
+          <h2 class="modal-title" id="heroEditorTitle">CHỈNH SỬA PHẦN HERO</h2>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeHeroEditorBtn" aria-label="Đóng">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="heroEditorForm" class="editor-form">
+        <label class="form-field">
+          <span class="form-label">DÒNG NHÃN TRÊN CÙNG (EYEBROW)</span>
+          <input type="text" id="heEyebrowInput" class="form-input" placeholder="PORTFOLIO // 3D & GAME CREATOR" />
+        </label>
+
+        <div class="editor-grid-2">
+          <label class="form-field">
+            <span class="form-label">LỜI CHÀO ĐẢO MÀU (DÒNG 1)</span>
+            <input type="text" id="heGreetingInput" class="form-input" placeholder="HELLO" required />
+          </label>
+          <label class="form-field">
+            <span class="form-label">TÊN / DÒNG 2</span>
+            <input type="text" id="heNameInput" class="form-input" placeholder="I'M THINH" required />
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span class="form-label">LỜI GIỚI THIỆU</span>
+          <textarea id="heSubtitleInput" class="form-input form-textarea" rows="4" placeholder="Nhập đoạn giới thiệu ngắn ở phần Hero..."></textarea>
+        </label>
+
+        <div class="editor-submit-bar">
+          <span></span>
+          <div class="editor-submit-right">
+            <button type="button" class="yorha-btn" id="heCancelBtn">
+              <span class="yorha-btn-square" aria-hidden="true"></span>
+              <span>HỦY</span>
+            </button>
+            <button type="submit" class="yorha-btn is-primary">
+              <span class="yorha-btn-square" aria-hidden="true"></span>
+              <span>LƯU HERO</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Fullscreen Image Lightbox -->
   <div class="lightbox-backdrop" id="imageLightbox" hidden role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
     <button type="button" class="lightbox-close" id="closeLightboxBtn" aria-label="Đóng ảnh phóng to">✕</button>
@@ -730,6 +787,6 @@
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=25"></script>
+  <script type="module" src="./js/app.js?v=26"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@ import {
   uploadMediaFile,
   extractYouTubeId,
 } from "./storage.js?v=13";
-import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=25";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=26";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=15";
 
 /* ==========================================================================
@@ -147,16 +147,25 @@ function applyLanguage() {
   if (openNewPostBtn) openNewPostBtn.textContent = dict.nav.newPost;
   if (logoutBtn) logoutBtn.textContent = dict.nav.logout;
 
-  // Hero Greeting & Subtitle
+  // Hero Eyebrow, Greeting & Subtitle (ưu tiên nội dung đã chỉnh trong Admin/Supabase)
+  const customHero = currentProfileData?.hero || null;
+  const heroEyebrowEl = document.getElementById("heroEyebrowText");
+  if (heroEyebrowEl && customHero?.eyebrow) {
+    heroEyebrowEl.textContent = customHero.eyebrow;
+  }
   if (heroTitleEl) {
+    const greetingText = customHero?.greeting || dict.hero.greeting;
+    const nameText = customHero?.name || dict.hero.name;
     heroTitleEl.innerHTML = `
       <span class="hero-greeting-line">
-        <span class="hero-greeting-invert">${dict.hero.greeting}</span><span class="hero-greeting-comma">,</span>
+        <span class="hero-greeting-invert">${greetingText}</span><span class="hero-greeting-comma">,</span>
       </span>
-      <span class="hero-name-line">${dict.hero.name}</span>
+      <span class="hero-name-line">${nameText}</span>
     `;
   }
-  if (heroSubtitleEl) heroSubtitleEl.textContent = dict.hero.subtitle;
+  if (heroSubtitleEl) {
+    heroSubtitleEl.textContent = customHero?.subtitle || dict.hero.subtitle;
+  }
 
   // Music inputs placeholders
   if (musicNewTitle) musicNewTitle.placeholder = dict.music.titlePlaceholder;
@@ -2312,7 +2321,7 @@ async function bootstrap() {
     onProfileDataChange: async (updatedProfile) => {
       currentProfileData = updatedProfile;
       await saveProfileDataToDB(currentProfileData);
-      renderAboutAndJourney();
+      applyLanguage();
     },
     onAuthChange: (loggedIn) => {
       isAdminLoggedIn = loggedIn;

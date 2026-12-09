@@ -930,6 +930,19 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   position: relative;
 }
 
+.hero-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.hero-top-row .hero-eyebrow {
+  margin-bottom: 0;
+}
+
 .hero-eyebrow {
   display: inline-flex;
   align-items: center;
