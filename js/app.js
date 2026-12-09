@@ -5,7 +5,7 @@ import {
   CAREER_JOURNEY,
   PROJECT_TABS,
   PROJECTS,
-} from "./data.js?v=11";
+} from "./data.js?v=15";
 import {
   loadAllPortfolioState,
   saveProjectsToDB,
@@ -15,8 +15,8 @@ import {
   uploadMediaFile,
   extractYouTubeId,
 } from "./storage.js?v=13";
-import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=12";
-import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=11";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=15";
+import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=15";
 
 /* ==========================================================================
    State
@@ -899,6 +899,7 @@ function getTabCount(tabId) {
 function getTabLabel(tab) {
   if (tab.id === "all") return t("projects.tabAll");
   if (tab.id === "3d-models") return t("projects.tab3d");
+  if (tab.id === "3d-renders") return t("projects.tab3dRender");
   if (tab.id === "2d-art") return t("projects.tab2d");
   if (tab.id === "game-projects") return t("projects.tabGame");
   return tab.label;

@@ -801,7 +801,8 @@ export function initAdminEditor({
 
     const catLabelMap = {
       "3d-models": "3D Model",
-      "2d-art": "2D",
+      "3d-renders": "3D Render",
+      "2d-art": "2D Art",
       "game-projects": "Game Project",
     };
 
