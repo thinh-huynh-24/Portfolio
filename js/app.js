@@ -16,7 +16,7 @@ import {
   extractYouTubeId,
 } from "./storage.js?v=13";
 import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=27";
-import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=28";
+import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=29";
 
 /* ==========================================================================
    State
@@ -282,6 +282,10 @@ function setActiveNav(key) {
 
 function initNavigation() {
   let scrollAnimId = null;
+  let wheelRafId = null;
+  let wheelTargetY = window.scrollY;
+  let wheelCurrentY = window.scrollY;
+  let wheelLastTime = 0;
 
   function cancelSmoothScroll() {
     if (scrollAnimId !== null) {
@@ -290,12 +294,109 @@ function initNavigation() {
     }
   }
 
-  // Stop auto-scroll immediately if user manually scrolls
-  window.addEventListener("wheel", cancelSmoothScroll, { passive: true });
-  window.addEventListener("touchstart", cancelSmoothScroll, { passive: true });
+  function cancelWheelGlide() {
+    if (wheelRafId !== null) {
+      cancelAnimationFrame(wheelRafId);
+      wheelRafId = null;
+    }
+  }
+
+  function hasScrollableAncestor(startEl, deltaY) {
+    let el = startEl;
+    while (el && el !== document.body && el !== document.documentElement) {
+      if (el.id === "modalStage") return true;
+      const style = window.getComputedStyle(el);
+      const overflowY = style.overflowY;
+      if ((overflowY === "auto" || overflowY === "scroll") && el.scrollHeight > el.clientHeight + 1) {
+        const atTop = el.scrollTop <= 0;
+        const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+        if ((deltaY < 0 && !atTop) || (deltaY > 0 && !atBottom)) {
+          return true;
+        }
+      }
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  function stepWheelGlide(now) {
+    const dt = Math.min(48, Math.max(4, now - wheelLastTime));
+    wheelLastTime = now;
+
+    // Frame-rate independent exponential smoothing (Lenis-like feel on 60Hz/120Hz/144Hz)
+    const factor = 1 - Math.exp(-0.0115 * dt);
+    const diff = wheelTargetY - wheelCurrentY;
+
+    if (Math.abs(diff) < 0.5) {
+      wheelCurrentY = wheelTargetY;
+      window.scrollTo(0, Math.round(wheelCurrentY));
+      wheelRafId = null;
+      return;
+    }
+
+    wheelCurrentY += diff * factor;
+    window.scrollTo(0, wheelCurrentY);
+    wheelRafId = requestAnimationFrame(stepWheelGlide);
+  }
+
+  // Smooth mouse wheel scrolling for the whole page
+  window.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey || e.defaultPrevented) return;
+      if (document.body.style.overflow === "hidden") return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (hasScrollableAncestor(e.target, e.deltaY)) return;
+
+      e.preventDefault();
+      cancelSmoothScroll();
+
+      let delta = e.deltaY;
+      if (e.deltaMode === 1) delta *= 32;
+      else if (e.deltaMode === 2) delta *= window.innerHeight;
+
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      if (wheelRafId === null) {
+        wheelCurrentY = window.scrollY;
+        wheelTargetY = window.scrollY;
+        wheelLastTime = performance.now();
+      }
+
+      wheelTargetY = Math.max(0, Math.min(maxScroll, wheelTargetY + delta * 1.05));
+
+      if (wheelRafId === null) {
+        wheelRafId = requestAnimationFrame(stepWheelGlide);
+      }
+    },
+    { passive: false }
+  );
+
+  // Stop auto-scroll & sync wheel state if user drags scrollbar, uses touch, or presses keys
+  window.addEventListener(
+    "touchstart",
+    () => {
+      cancelSmoothScroll();
+      cancelWheelGlide();
+    },
+    { passive: true }
+  );
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) {
+        cancelSmoothScroll();
+        cancelWheelGlide();
+      }
+    },
+    { passive: true }
+  );
+  window.addEventListener("mousedown", () => {
+    cancelWheelGlide();
+  });
 
   function smoothScrollToY(targetY, duration = 680) {
     cancelSmoothScroll();
+    cancelWheelGlide();
     const startY = window.scrollY;
     const clampedTarget = Math.max(
       0,
@@ -362,6 +463,7 @@ function initNavigation() {
   // Update active nav item on scroll (rAF-throttled to avoid layout thrashing)
   const projectsEl = document.getElementById("projects");
   const aboutEl = document.getElementById("about");
+  const journeyEl = document.getElementById("journey");
   let scrollTicking = false;
 
   window.addEventListener(
@@ -371,7 +473,10 @@ function initNavigation() {
       scrollTicking = true;
       requestAnimationFrame(() => {
         const y = window.scrollY + 140;
-        if (aboutEl && y >= aboutEl.offsetTop) {
+        const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
+        if (journeyEl && (y >= journeyEl.offsetTop || nearBottom)) {
+          setActiveNav("journey");
+        } else if (aboutEl && y >= aboutEl.offsetTop) {
           setActiveNav("about");
         } else if (projectsEl && y >= projectsEl.offsetTop) {
           setActiveNav("projects");

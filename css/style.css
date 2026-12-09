@@ -494,18 +494,19 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   justify-self: center;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
 }
 
 .nav-link {
   position: relative;
-  min-width: 144px;
+  min-width: 132px;
   padding: 9px 14px;
   border-radius: 0;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--ink);
   background: rgba(69, 65, 56, 0.08);
   display: inline-flex;
