@@ -964,6 +964,14 @@ function renderProjects() {
   projectsGridEl.innerHTML = filtered
     .map((project, idx) => {
       const indexStr = String(idx + 1).padStart(2, "0");
+      const catTagsHtml = getProjectCategories(project)
+        .map((catId) => {
+          const tabObj = PROJECT_TABS.find((tItem) => tItem.id === catId);
+          const label = tabObj ? getTabLabel(tabObj) : catId;
+          return `<span class="card-cat-tag"><span class="cat-tag-sq" aria-hidden="true"></span>${label}</span>`;
+        })
+        .join("");
+
       return `
         <article
           class="project-card"
@@ -983,6 +991,7 @@ function renderProjects() {
               decoding="async"
             />
             <span class="card-arrow-btn" aria-hidden="true">↗</span>
+            <div class="card-cat-tags">${catTagsHtml}</div>
           </div>
           <div class="card-meta-line">
             <div class="card-meta-top">
