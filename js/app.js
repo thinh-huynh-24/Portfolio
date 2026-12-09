@@ -15,7 +15,7 @@ import {
   uploadMediaFile,
   extractYouTubeId,
 } from "./storage.js?v=13";
-import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=26";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=27";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=28";
 
 /* ==========================================================================
@@ -1382,9 +1382,16 @@ function getProjectCategories(project) {
   return project?.category ? [project.category] : ["3d-models"];
 }
 
+function getVisibleProjects() {
+  return isAdminLoggedIn
+    ? currentProjects
+    : currentProjects.filter((p) => !p.hidden);
+}
+
 function getTabCount(tabId) {
-  if (tabId === "all") return currentProjects.length;
-  return currentProjects.filter((p) => getProjectCategories(p).includes(tabId)).length;
+  const visible = getVisibleProjects();
+  if (tabId === "all") return visible.length;
+  return visible.filter((p) => getProjectCategories(p).includes(tabId)).length;
 }
 
 function getTabLabel(tab) {
@@ -1400,7 +1407,7 @@ function buildDynamicTabsFromProjects() {
   const defaultMap = new Map(PROJECT_TABS.map((tItem) => [tItem.id, tItem]));
   const presentCatIds = new Set();
 
-  for (const proj of currentProjects) {
+  for (const proj of getVisibleProjects()) {
     for (const catId of getProjectCategories(proj)) {
       if (catId && catId !== "all") presentCatIds.add(catId);
     }
@@ -1471,10 +1478,11 @@ function renderTabs() {
 }
 
 function renderProjects() {
+  const visible = getVisibleProjects();
   const filtered =
     activeTab === "all"
-      ? currentProjects
-      : currentProjects.filter((p) => getProjectCategories(p).includes(activeTab));
+      ? visible
+      : visible.filter((p) => getProjectCategories(p).includes(activeTab));
 
   if (filtered.length === 0) {
     projectsGridEl.innerHTML = `<div class="form-hint-box" style="grid-column: 1 / -1; text-align: center; padding: 32px;">ARCHIVE // NO PROJECTS YET</div>`;
@@ -1484,6 +1492,7 @@ function renderProjects() {
   projectsGridEl.innerHTML = filtered
     .map((project, idx) => {
       const indexStr = String(idx + 1).padStart(2, "0");
+      const isHiddenProj = Boolean(project.hidden);
       const catTagsHtml = getProjectCategories(project)
         .map((catId) => {
           const tabObj = PROJECT_TABS.find((tItem) => tItem.id === catId);
@@ -1494,7 +1503,7 @@ function renderProjects() {
 
       return `
         <article
-          class="project-card"
+          class="project-card ${isHiddenProj ? "is-hidden-project" : ""}"
           data-project-id="${project.id}"
           draggable="${isAdminLoggedIn ? "true" : "false"}"
           tabindex="0"
@@ -1510,6 +1519,7 @@ function renderProjects() {
               loading="lazy"
               decoding="async"
             />
+            ${isHiddenProj ? '<span class="card-hidden-badge">⊘ HIDDEN</span>' : ""}
             <span class="card-arrow-btn" aria-hidden="true">↗</span>
             <div class="card-cat-tags">${catTagsHtml}</div>
           </div>
@@ -1803,7 +1813,7 @@ function getRelatedProjects(project) {
     }
   }
 
-  return currentProjects.filter((p) => p.id !== project.id && relatedSet.has(p.id));
+  return getVisibleProjects().filter((p) => p.id !== project.id && relatedSet.has(p.id));
 }
 
 function renderRelatedProjectsPanel(project) {

@@ -3049,6 +3049,50 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   border-top: 1px solid var(--border-strong);
 }
 
+.editor-submit-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ed-hide-toggle-btn.is-hidden-state {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #fff;
+}
+
+.ed-hide-toggle-btn.is-hidden-state:hover {
+  background: #9f3e2d;
+  border-color: #9f3e2d;
+  color: #fff;
+}
+
+.project-card.is-hidden-project {
+  opacity: 0.62;
+  border-style: dashed;
+}
+
+.project-card.is-hidden-project:hover {
+  opacity: 0.92;
+}
+
+.card-hidden-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  background: var(--coral);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+}
+
 .editor-submit-right {
   display: flex;
   gap: 10px;

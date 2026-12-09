@@ -19,7 +19,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./css/style.css?v=29" />
+  <link rel="stylesheet" href="./css/style.css?v=30" />
   <script>
     if (localStorage.getItem("thinh_portfolio_theme") === "dark") {
       document.documentElement.setAttribute("data-theme", "dark");
@@ -640,9 +640,14 @@
 
         <!-- Footer Submit Actions -->
         <div class="editor-submit-bar">
-          <button type="button" class="grid-hud-btn" id="edExportJsonBtn" title="Tải xuống bản sao lưu JSON các dự án">
-            ↓ XUẤT BACKUP JSON
-          </button>
+          <div class="editor-submit-left">
+            <button type="button" class="grid-hud-btn" id="edExportJsonBtn" title="Tải xuống bản sao lưu JSON các dự án">
+              ↓ XUẤT BACKUP JSON
+            </button>
+            <button type="button" class="grid-hud-btn ed-hide-toggle-btn" id="edToggleHideBtn" aria-pressed="false" title="Ẩn dự án khỏi khách xem (chỉ Admin mới nhìn thấy để chỉnh sửa lại)">
+              👁 HIDE PROJECT
+            </button>
+          </div>
           <div class="editor-submit-right">
             <button type="button" class="yorha-btn" id="edCancelBtn">
               <span class="yorha-btn-square" aria-hidden="true"></span>
@@ -817,6 +822,6 @@
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=30"></script>
+  <script type="module" src="./js/app.js?v=31"></script>
 </body>
 </html>

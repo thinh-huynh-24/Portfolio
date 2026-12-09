@@ -132,6 +132,7 @@ export function initAdminEditor({
   // Actions
   const edCancelBtn = document.getElementById("edCancelBtn");
   const edExportJsonBtn = document.getElementById("edExportJsonBtn");
+  const edToggleHideBtn = document.getElementById("edToggleHideBtn");
 
   // Profile & Journey Editor Modal
   const openHeroEditorBtn = document.getElementById("openHeroEditorBtn");
@@ -168,6 +169,21 @@ export function initAdminEditor({
   // State
   let isAdmin = false;
   let editingProjectId = null;
+  let editorIsHidden = false;
+
+  function updateHideToggleUI() {
+    if (!edToggleHideBtn) return;
+    edToggleHideBtn.classList.toggle("is-hidden-state", editorIsHidden);
+    edToggleHideBtn.setAttribute("aria-pressed", String(editorIsHidden));
+    edToggleHideBtn.textContent = editorIsHidden
+      ? "⊘ HIDDEN (CLICK TO SHOW)"
+      : "👁 HIDE PROJECT";
+  }
+
+  edToggleHideBtn?.addEventListener("click", () => {
+    editorIsHidden = !editorIsHidden;
+    updateHideToggleUI();
+  });
   let editorTags = [];
   let editorCategories = [];
   let editorSelectedCategories = [];
@@ -885,6 +901,8 @@ export function initAdminEditor({
   function openEditor(project = null) {
     if (!editorModal) return;
     editingProjectId = project ? project.id : null;
+    editorIsHidden = Boolean(project?.hidden);
+    updateHideToggleUI();
 
     if (editorModeBadge) {
       editorModeBadge.textContent = project
@@ -1047,6 +1065,7 @@ export function initAdminEditor({
       description: [edRichContent.textContent.trim() || "Chưa có mô tả chi tiết."],
       specs: cleanSpecs.length ? cleanSpecs : [{ label: "Năm", value: String(new Date().getFullYear()) }],
       media: mediaToSave,
+      hidden: editorIsHidden,
     };
 
     const list = [...getProjects()];
