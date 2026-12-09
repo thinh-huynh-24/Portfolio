@@ -15,15 +15,16 @@ import {
   uploadMediaFile,
   extractYouTubeId,
 } from "./storage.js?v=13";
-import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=21";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=22";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=15";
 
 /* ==========================================================================
    State
    ========================================================================== */
 let currentLang = "en";
+let savedTabOrderIds = [];
 let currentTabs = [...PROJECT_TABS];
-let activeTab = PROJECT_TABS[0]?.id || "all";
+let activeTab = "all";
 let currentProjects = [...PROJECTS];
 let currentProfileData = {
   about: structuredClone(ABOUT_INFO),
@@ -908,27 +909,56 @@ function getTabLabel(tab) {
   return tab.label;
 }
 
-function applySavedTabOrder(savedOrder) {
-  if (!Array.isArray(savedOrder) || savedOrder.length === 0) {
-    currentTabs = [...PROJECT_TABS];
-    return;
-  }
-  const byId = new Map(PROJECT_TABS.map((tItem) => [tItem.id, tItem]));
-  const ordered = [];
-  for (const id of savedOrder) {
-    if (byId.has(id)) {
-      ordered.push(byId.get(id));
-      byId.delete(id);
+function buildDynamicTabsFromProjects() {
+  const defaultMap = new Map(PROJECT_TABS.map((tItem) => [tItem.id, tItem]));
+  const presentCatIds = new Set();
+
+  for (const proj of currentProjects) {
+    for (const catId of getProjectCategories(proj)) {
+      if (catId && catId !== "all") presentCatIds.add(catId);
     }
   }
-  // Append any newly added tabs not yet in savedOrder
-  for (const remaining of byId.values()) {
+
+  // Always include "all" + every category actually present in projects
+  const availableMap = new Map();
+  availableMap.set("all", defaultMap.get("all") || { id: "all", label: "All" });
+
+  // First add default categories that are used in projects (keeps clean canonical order)
+  for (const tab of PROJECT_TABS) {
+    if (tab.id !== "all" && presentCatIds.has(tab.id)) {
+      availableMap.set(tab.id, tab);
+    }
+  }
+
+  // Then add any custom categories created by the user in projects
+  for (const catId of presentCatIds) {
+    if (!availableMap.has(catId)) {
+      availableMap.set(catId, { id: catId, label: catId });
+    }
+  }
+
+  // Apply saved drag-and-drop tab order if present
+  const ordered = [];
+  if (Array.isArray(savedTabOrderIds) && savedTabOrderIds.length > 0) {
+    for (const id of savedTabOrderIds) {
+      if (availableMap.has(id)) {
+        ordered.push(availableMap.get(id));
+        availableMap.delete(id);
+      }
+    }
+  }
+  for (const remaining of availableMap.values()) {
     ordered.push(remaining);
   }
+
   currentTabs = ordered;
+  if (!currentTabs.some((tItem) => tItem.id === activeTab)) {
+    activeTab = currentTabs[0]?.id || "all";
+  }
 }
 
 function renderTabs() {
+  buildDynamicTabsFromProjects();
   projectTabsEl.innerHTML = currentTabs
     .map(
       (tab) => `
@@ -1081,8 +1111,9 @@ projectTabsEl.addEventListener("drop", async (e) => {
   currentTabs.splice(toIdx, 0, moved);
   draggedTabId = null;
 
+  savedTabOrderIds = currentTabs.map((tItem) => tItem.id);
   renderTabs();
-  await saveTabOrderToDB(currentTabs.map((tItem) => tItem.id));
+  await saveTabOrderToDB(savedTabOrderIds);
 });
 
 projectTabsEl.addEventListener("dragend", () => {
@@ -2226,10 +2257,8 @@ async function bootstrap() {
 
   currentProjects = state.projects;
   currentProfileData = state.profile;
-  applySavedTabOrder(state.tabOrder);
-  if (!currentTabs.some((tItem) => tItem.id === activeTab)) {
-    activeTab = currentTabs[0]?.id || "all";
-  }
+  savedTabOrderIds = Array.isArray(state.tabOrder) ? state.tabOrder : [];
+  buildDynamicTabsFromProjects();
 
   setLoaderProgress(75, "BUILDING ARCHIVE & AUDIO...");
   initBackgroundMusic(state.playlist);

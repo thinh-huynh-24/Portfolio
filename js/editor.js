@@ -95,6 +95,8 @@ export function initAdminEditor({
   const postEditorForm = document.getElementById("postEditorForm");
   const edTitle = document.getElementById("edTitle");
   const edCategoryGroup = document.getElementById("edCategoryGroup");
+  const edNewCategoryInput = document.getElementById("edNewCategoryInput");
+  const edAddCategoryBtn = document.getElementById("edAddCategoryBtn");
   const edSubtitle = document.getElementById("edSubtitle");
 
   // Tags
@@ -154,11 +156,89 @@ export function initAdminEditor({
   let isAdmin = false;
   let editingProjectId = null;
   let editorTags = [];
+  let editorCategories = [];
+  let editorSelectedCategories = [];
   let editorMedia = [];
   let editorCoverIndex = 0;
   let editorSpecs = [];
   let editorRelatedIds = [];
   let draggedMediaIdx = null;
+
+  const DEFAULT_CATEGORIES = [
+    { id: "3d-models", label: "3D Model" },
+    { id: "3d-renders", label: "3D Render" },
+    { id: "2d-art", label: "2D Art" },
+    { id: "game-projects", label: "Game Project" },
+  ];
+
+  function getCategoryDisplayLabel(catId) {
+    const found = DEFAULT_CATEGORIES.find((c) => c.id === catId);
+    return found ? found.label : catId;
+  }
+
+  function collectAllKnownCategories() {
+    const map = new Map(DEFAULT_CATEGORIES.map((c) => [c.id, c.label]));
+    for (const p of getProjects() || []) {
+      const cats =
+        Array.isArray(p.categories) && p.categories.length > 0
+          ? p.categories
+          : p.category
+          ? [p.category]
+          : [];
+      for (const c of cats) {
+        if (c && !map.has(c)) map.set(c, getCategoryDisplayLabel(c));
+      }
+    }
+    for (const c of editorSelectedCategories) {
+      if (c && !map.has(c)) map.set(c, getCategoryDisplayLabel(c));
+    }
+    return Array.from(map.entries()).map(([id, label]) => ({ id, label }));
+  }
+
+  function renderCategoryCheckboxes() {
+    if (!edCategoryGroup) return;
+    editorCategories = collectAllKnownCategories();
+    edCategoryGroup.innerHTML = editorCategories
+      .map((cat) => {
+        const checked = editorSelectedCategories.includes(cat.id);
+        return `
+          <label class="cat-check-chip">
+            <input type="checkbox" name="edCategory" value="${cat.id.replace(/"/g, "&quot;")}" ${checked ? "checked" : ""} />
+            <span>${cat.label}</span>
+          </label>
+        `;
+      })
+      .join("");
+  }
+
+  edCategoryGroup?.addEventListener("change", () => {
+    editorSelectedCategories = Array.from(
+      edCategoryGroup.querySelectorAll('input[name="edCategory"]:checked')
+    ).map((cb) => cb.value);
+  });
+
+  function addNewCategoryFromInput() {
+    const raw = (edNewCategoryInput?.value || "").trim();
+    if (!raw) return;
+    // Match existing category case-insensitively to avoid duplicates
+    const existing = collectAllKnownCategories().find(
+      (c) => c.label.toLowerCase() === raw.toLowerCase() || c.id.toLowerCase() === raw.toLowerCase()
+    );
+    const targetId = existing ? existing.id : raw;
+    if (!editorSelectedCategories.includes(targetId)) {
+      editorSelectedCategories.push(targetId);
+    }
+    edNewCategoryInput.value = "";
+    renderCategoryCheckboxes();
+  }
+
+  edAddCategoryBtn?.addEventListener("click", addNewCategoryFromInput);
+  edNewCategoryInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addNewCategoryFromInput();
+    }
+  });
 
   // Profile Editor Draft State
   let pfDraftPhoto = "";
@@ -720,17 +800,14 @@ export function initAdminEditor({
     }
 
     edTitle.value = project?.title || "";
-    const existingCats =
+    editorSelectedCategories =
       Array.isArray(project?.categories) && project.categories.length > 0
-        ? project.categories
+        ? [...project.categories]
         : project?.category
         ? [project.category]
         : ["3d-models"];
-    if (edCategoryGroup) {
-      edCategoryGroup.querySelectorAll('input[name="edCategory"]').forEach((cb) => {
-        cb.checked = existingCats.includes(cb.value);
-      });
-    }
+    if (edNewCategoryInput) edNewCategoryInput.value = "";
+    renderCategoryCheckboxes();
     edSubtitle.value = project?.subtitle || "";
 
     // Tags
@@ -841,21 +918,14 @@ export function initAdminEditor({
       : ["3d-models"];
 
     if (selectedCategories.length === 0) {
-      alert("Vui lòng chọn ít nhất 1 danh mục (3D Model, 2D hoặc Game Project).");
+      alert("Vui lòng chọn hoặc tạo ít nhất 1 danh mục.");
       return;
     }
-
-    const catLabelMap = {
-      "3d-models": "3D Model",
-      "3d-renders": "3D Render",
-      "2d-art": "2D Art",
-      "game-projects": "Game Project",
-    };
 
     const tagLine =
       editorTags.length > 0
         ? editorTags.join(" · ")
-        : selectedCategories.map((c) => catLabelMap[c] || c).join(" · ");
+        : selectedCategories.map((c) => getCategoryDisplayLabel(c)).join(" · ");
 
     const cleanHtml = sanitizeRichHtml(edRichContent.innerHTML);
 

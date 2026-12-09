@@ -488,24 +488,13 @@
           </label>
 
           <div class="form-field">
-            <span class="form-label">DANH MỤC * (CHỌN 1 HOẶC NHIỀU)</span>
+            <span class="form-label">DANH MỤC * (CHỌN 1 HOẶC NHIỀU · TỰ TẠO NÚT LỌC)</span>
             <div class="category-checkbox-group" id="edCategoryGroup" role="group" aria-label="Chọn danh mục dự án">
-              <label class="cat-check-chip">
-                <input type="checkbox" name="edCategory" value="3d-models" checked />
-                <span>3D Model</span>
-              </label>
-              <label class="cat-check-chip">
-                <input type="checkbox" name="edCategory" value="3d-renders" />
-                <span>3D Render</span>
-              </label>
-              <label class="cat-check-chip">
-                <input type="checkbox" name="edCategory" value="2d-art" />
-                <span>2D Art</span>
-              </label>
-              <label class="cat-check-chip">
-                <input type="checkbox" name="edCategory" value="game-projects" />
-                <span>Game Project</span>
-              </label>
+              <!-- Rendered dynamically by JS -->
+            </div>
+            <div class="tag-input-row" style="margin-top: 8px;">
+              <input type="text" id="edNewCategoryInput" class="form-input" placeholder="Tạo danh mục mới (VD: Animation, VFX, Shader)..." />
+              <button type="button" class="grid-hud-btn is-active" id="edAddCategoryBtn">+ TẠO DANH MỤC</button>
             </div>
           </div>
         </div>
@@ -732,6 +721,6 @@
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=21"></script>
+  <script type="module" src="./js/app.js?v=22"></script>
 </body>
 </html>
