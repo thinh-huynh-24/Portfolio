@@ -6,7 +6,7 @@ export const LANG_STORAGE_KEY = "thinh_portfolio_lang";
 
 export const TRANSLATIONS = {
   vi: {
-    pageTitle: "thinh.huynh · 3D Artist & Game Creator",
+    pageTitle: "thinh.huynh - Game Programming & 3D Modeling",
     nav: {
       welcome: "CHÀO MỪNG",
       project: "DỰ ÁN",
@@ -143,7 +143,7 @@ export const TRANSLATIONS = {
   },
 
   en: {
-    pageTitle: "thinh.huynh · 3D Artist & Game Creator",
+    pageTitle: "thinh.huynh - Game Programming & 3D Modeling",
     nav: {
       welcome: "WELCOME",
       project: "PROJECT",

@@ -16,7 +16,7 @@ import {
   extractYouTubeId,
 } from "./storage.js?v=13";
 import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=26";
-import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=15";
+import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=27";
 
 /* ==========================================================================
    State
