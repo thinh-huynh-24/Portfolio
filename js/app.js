@@ -43,6 +43,9 @@ let activeMediaIndex = 0;
 const brandNameEl = document.getElementById("brandName");
 const headerNavEl = document.getElementById("headerNav");
 const navLinks = Array.from(document.querySelectorAll(".nav-link"));
+const themeToggleBtn = document.getElementById("themeToggleBtn");
+const themeIconEl = document.getElementById("themeIcon");
+const themeCodeLabel = document.getElementById("themeCodeLabel");
 const langToggleBtn = document.getElementById("langToggleBtn");
 const langCodeLabel = document.getElementById("langCodeLabel");
 const musicMenuWrap = document.getElementById("musicMenuWrap");
@@ -201,6 +204,37 @@ function applyLanguage() {
   if (activeProject && !projectModalEl.hidden) {
     openProjectModal(activeProject.id);
   }
+}
+
+const THEME_STORAGE_KEY = "thinh_portfolio_theme";
+
+function isDarkTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark";
+}
+
+function initThemeSwitcher() {
+  if (!themeToggleBtn) return;
+
+  function syncThemeUI() {
+    const dark = isDarkTheme();
+    themeToggleBtn.setAttribute("aria-pressed", String(dark));
+    if (themeIconEl) themeIconEl.textContent = dark ? "☀" : "☾";
+    if (themeCodeLabel) themeCodeLabel.textContent = dark ? "DAY" : "NIGHT";
+  }
+
+  themeToggleBtn.addEventListener("click", () => {
+    const nextDark = !isDarkTheme();
+    if (nextDark) {
+      document.documentElement.setAttribute("data-theme", "dark");
+      localStorage.setItem(THEME_STORAGE_KEY, "dark");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+      localStorage.setItem(THEME_STORAGE_KEY, "light");
+    }
+    syncThemeUI();
+  });
+
+  syncThemeUI();
 }
 
 function initLanguageSwitcher() {
@@ -752,8 +786,8 @@ function initHeroHoverGrid() {
   });
 
   /* ---------- Internal Grid Lines Only (No Outer Frame Border) ---------- */
-  function drawInnerGridLines() {
-    ctx.strokeStyle = "#c6bfa8";
+  function drawInnerGridLines(dark) {
+    ctx.strokeStyle = dark ? "#38342c" : "#c6bfa8";
     ctx.lineWidth = 1;
     ctx.beginPath();
 
@@ -785,17 +819,18 @@ function initHeroHoverGrid() {
 
     const w = canvasWidth;
     const h = canvasHeight;
+    const dark = isDarkTheme();
 
-    // Fill matches exact page background (#d5cfb9) so resting cells blend seamlessly
-    ctx.fillStyle = "#d5cfb9";
+    // Fill matches exact page background (Sand in Day, Charcoal in Night)
+    ctx.fillStyle = dark ? "#23211c" : "#d5cfb9";
     ctx.fillRect(0, 0, w, h);
 
-    const baseR = 213;
-    const baseG = 207;
-    const baseB = 185;
-    const hoverR = 69;
-    const hoverG = 65;
-    const hoverB = 56;
+    const baseR = dark ? 35 : 213;
+    const baseG = dark ? 33 : 207;
+    const baseB = dark ? 28 : 185;
+    const hoverR = dark ? 220 : 69;
+    const hoverG = dark ? 214 : 65;
+    const hoverB = dark ? 194 : 56;
 
     if (mode === "idle") {
       updateAmbientLines(now);
@@ -812,7 +847,9 @@ function initHeroHoverGrid() {
         const fx = offsetX + food.x * CELL_SIZE + 1;
         const fy = offsetY + food.y * CELL_SIZE + 1;
         const pulse = 0.85 + Math.sin(now * 0.008) * 0.15;
-        ctx.fillStyle = `rgba(185, 78, 58, ${pulse})`;
+        ctx.fillStyle = dark
+          ? `rgba(217, 107, 82, ${pulse})`
+          : `rgba(185, 78, 58, ${pulse})`;
         ctx.fillRect(fx, fy, CELL_SIZE - 2, CELL_SIZE - 2);
       }
 
@@ -820,10 +857,16 @@ function initHeroHoverGrid() {
       snake.forEach((seg, idx) => {
         const sx = offsetX + seg.x * CELL_SIZE + 1;
         const sy = offsetY + seg.y * CELL_SIZE + 1;
-        ctx.fillStyle = idx === 0 ? "#25231d" : "#454138";
+        ctx.fillStyle = dark
+          ? idx === 0
+            ? "#f2ecda"
+            : "#dcd6c2"
+          : idx === 0
+          ? "#25231d"
+          : "#454138";
         ctx.fillRect(sx, sy, CELL_SIZE - 2, CELL_SIZE - 2);
         if (idx === 0) {
-          ctx.fillStyle = "#d5cfb9";
+          ctx.fillStyle = dark ? "#23211c" : "#d5cfb9";
           ctx.fillRect(
             sx + (CELL_SIZE - 2) * 0.34,
             sy + (CELL_SIZE - 2) * 0.34,
@@ -833,7 +876,7 @@ function initHeroHoverGrid() {
         }
       });
 
-      drawInnerGridLines();
+      drawInnerGridLines(dark);
       rafId = requestAnimationFrame(draw);
       return;
     }
@@ -861,12 +904,13 @@ function initHeroHoverGrid() {
       }
     } else if (mode === "draw") {
       for (const cell of paintedCells.values()) {
-        ctx.fillStyle = cell.color;
+        // Invert default charcoal swatch in dark mode so strokes remain visible
+        ctx.fillStyle = dark && cell.color === "#454138" ? "#dcd6c2" : cell.color;
         ctx.fillRect(offsetX + cell.c * CELL_SIZE, offsetY + cell.r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
       }
     }
 
-    drawInnerGridLines();
+    drawInnerGridLines(dark);
     rafId = requestAnimationFrame(draw);
   }
 
@@ -2283,6 +2327,7 @@ function dismissLoader() {
    ========================================================================== */
 async function bootstrap() {
   setLoaderProgress(18, "INITIALIZING INTERFACE...");
+  initThemeSwitcher();
   initCustomCursor();
   initLanguageSwitcher();
   initProfile();

@@ -19,7 +19,12 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./css/style.css?v=26" />
+  <link rel="stylesheet" href="./css/style.css?v=28" />
+  <script>
+    if (localStorage.getItem("thinh_portfolio_theme") === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
 </head>
 <body>
   <!-- YoRHa Boot / Loading Screen (stays until cloud data & assets finish loading) -->
@@ -68,6 +73,18 @@
       </nav>
 
       <div class="header-admin" id="headerAdmin">
+        <button
+          type="button"
+          class="theme-nav-btn"
+          id="themeToggleBtn"
+          aria-pressed="false"
+          title="Chuyển chế độ Ngày / Đêm (Day / Night)"
+          aria-label="Chuyển chế độ Ngày hoặc Đêm"
+        >
+          <span class="theme-icon" id="themeIcon" aria-hidden="true">☾</span>
+          <span id="themeCodeLabel">NIGHT</span>
+        </button>
+
         <button
           type="button"
           class="lang-nav-btn"
@@ -791,6 +808,6 @@
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=27"></script>
+  <script type="module" src="./js/app.js?v=28"></script>
 </body>
 </html>

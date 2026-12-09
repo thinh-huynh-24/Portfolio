@@ -36,6 +36,101 @@
   --shadow-float: 0 16px 44px rgba(47, 44, 37, 0.18), 0 2px 8px rgba(47, 44, 37, 0.1);
 }
 
+/* ==========================================================================
+   YoRHa Night Mode (Inverted Charcoal & Warm Sand Terminal)
+   ========================================================================== */
+[data-theme="dark"] {
+  --bg: #23211c;
+  --bg-soft: #1b1915;
+  --surface: #2c2923;
+  --ink: #dcd6c2;
+  --ink-strong: #f2ecda;
+  --ink-soft: #c4bea9;
+  --muted: #9a9483;
+  --border: rgba(220, 214, 194, 0.22);
+  --border-strong: rgba(220, 214, 194, 0.46);
+  --coral: #d96b52;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --shadow-float: 0 16px 44px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .site-header {
+  background: rgba(35, 33, 28, 0.92);
+}
+
+[data-theme="dark"] .site-header::after {
+  background: rgba(220, 214, 194, 0.12);
+}
+
+[data-theme="dark"] .nav-link,
+[data-theme="dark"] .yorha-btn:not(.is-primary),
+[data-theme="dark"] .tab-btn,
+[data-theme="dark"] .admin-nav-btn:not(.is-primary),
+[data-theme="dark"] .music-nav-btn:not(.is-playing),
+[data-theme="dark"] .theme-nav-btn,
+[data-theme="dark"] .lang-nav-btn {
+  background: rgba(220, 214, 194, 0.08);
+}
+
+[data-theme="dark"] .hero-title,
+[data-theme="dark"] .projects-heading {
+  text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .viewport-hud {
+  color: rgba(220, 214, 194, 0.85);
+}
+
+[data-theme="dark"] .grid-controls {
+  background: rgba(35, 33, 28, 0.88);
+  border-color: rgba(220, 214, 194, 0.28);
+}
+
+[data-theme="dark"] .grid-hud-btn:not(.is-active) {
+  background: rgba(44, 41, 35, 0.92);
+  border-color: rgba(220, 214, 194, 0.42);
+  color: var(--ink);
+}
+
+[data-theme="dark"] .snake-overlay {
+  background: rgba(27, 25, 21, 0.82);
+}
+
+[data-theme="dark"] .card-arrow-btn,
+[data-theme="dark"] .card-cat-tag,
+[data-theme="dark"] .related-card-arrow {
+  background: rgba(35, 33, 28, 0.9);
+  color: var(--ink);
+}
+
+[data-theme="dark"] .project-card:hover .card-cat-tag,
+[data-theme="dark"] .project-card:hover .card-arrow-btn,
+[data-theme="dark"] .related-card:hover .related-card-arrow {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+[data-theme="dark"] .project-card:hover .card-index,
+[data-theme="dark"] .project-card:hover .card-tag,
+[data-theme="dark"] .related-card:hover .related-card-cat {
+  color: rgba(35, 33, 28, 0.78);
+}
+
+[data-theme="dark"] .tab-btn:hover .tab-count,
+[data-theme="dark"] .tab-btn.is-active .tab-count {
+  color: rgba(35, 33, 28, 0.82);
+}
+
+[data-theme="dark"] .form-input:focus,
+[data-theme="dark"] .rte-surface:focus {
+  background: #332f28;
+}
+
+[data-theme="dark"] .grain-overlay {
+  background-image: radial-gradient(#dcd6c2 0.6px, transparent 0.6px);
+  opacity: 0.035;
+}
+
 *,
 *::before,
 *::after {
@@ -498,7 +593,8 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   display: none;
 }
 
-/* YoRHa Language Switcher Button (VI / EN) */
+/* YoRHa Day/Night Theme Toggle & Language Switcher Button */
+.theme-nav-btn,
 .lang-nav-btn {
   display: inline-flex;
   align-items: center;
@@ -516,10 +612,16 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
+.theme-nav-btn:hover,
 .lang-nav-btn:hover {
   background: var(--ink);
   color: var(--bg);
   border-color: var(--ink);
+}
+
+.theme-icon {
+  font-size: 12px;
+  line-height: 1;
 }
 
 .lang-nav-btn[hidden] {
