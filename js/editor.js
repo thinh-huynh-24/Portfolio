@@ -110,8 +110,10 @@ export function initAdminEditor({
   const edUploadVideoBtn = document.getElementById("edUploadVideoBtn");
   const edImageFileInput = document.getElementById("edImageFileInput");
   const edVideoFileInput = document.getElementById("edVideoFileInput");
+  const edPosterFileInput = document.getElementById("edPosterFileInput");
   const edVideoUrlInput = document.getElementById("edVideoUrlInput");
   const edAddUrlBtn = document.getElementById("edAddUrlBtn");
+  const edAddGameBtn = document.getElementById("edAddGameBtn");
   const edMediaDropzone = document.getElementById("edMediaDropzone");
   const edDropzoneText = document.getElementById("edDropzoneText");
   const edMediaList = document.getElementById("edMediaList");
@@ -163,6 +165,7 @@ export function initAdminEditor({
   let editorSpecs = [];
   let editorRelatedIds = [];
   let draggedMediaIdx = null;
+  let pendingPosterMediaIdx = null;
 
   const DEFAULT_CATEGORIES = [
     { id: "3d-models", label: "3D Model" },
@@ -399,12 +402,16 @@ export function initAdminEditor({
         let previewHtml = "";
         if (item.type === "image") {
           previewHtml = `<img src="${item.src}" alt="" />`;
+        } else if (item.poster) {
+          previewHtml = `<img src="${item.poster}" alt="" />`;
         } else if (item.type === "video") {
           previewHtml = `<video src="${item.src}" muted playsinline></video>`;
         } else if (item.type === "youtube") {
           previewHtml = `<img src="https://img.youtube.com/vi/${item.youtubeId}/hqdefault.jpg" alt="" />`;
+        } else if (item.type === "game") {
+          previewHtml = `<div style="color:#d5cfb9;font-family:monospace;font-size:11px;letter-spacing:0.08em;text-align:center;padding:8px">▶ PLAYABLE WEB GAME</div>`;
         } else {
-          previewHtml = `<img src="${item.poster || "./assets/images/project-mech.svg"}" alt="" />`;
+          previewHtml = `<img src="./assets/images/project-mech.svg" alt="" />`;
         }
 
         const typeLabel =
@@ -412,7 +419,11 @@ export function initAdminEditor({
             ? "IMG"
             : item.type === "youtube"
             ? "YOUTUBE"
+            : item.type === "game"
+            ? "GAME"
             : "VIDEO";
+
+        const canSetPoster = item.type !== "image";
 
         return `
           <div class="editor-media-item ${isCover ? "is-cover" : ""}" data-media-row="${idx}" draggable="true">
@@ -431,6 +442,13 @@ export function initAdminEditor({
               value="${(item.caption || "").replace(/"/g, "&quot;")}"
               placeholder="Thêm mô tả (tùy chọn, để trống sẽ ẩn)..."
             />
+            ${
+              canSetPoster
+                ? `<button type="button" class="grid-hud-btn" data-set-poster="${idx}">
+                    ${item.poster ? "✎ ĐỔI ẢNH XEM TRƯỚC" : "+ CHỌN ẢNH XEM TRƯỚC"}
+                  </button>`
+                : ""
+            }
             <div class="editor-media-actions">
               <button type="button" class="grid-hud-btn ${isCover ? "is-active" : ""}" data-set-cover="${idx}">
                 ${isCover ? "✓ ẢNH BÌA" : "ĐẶT BÌA"}
@@ -502,6 +520,15 @@ export function initAdminEditor({
     }
   });
 
+  function extractEmbedUrl(rawInput) {
+    const raw = (rawInput || "").trim();
+    if (!raw) return "";
+    // Automatically extract src="..." if user pastes full <iframe ...> embed snippet from itch.io
+    const iframeMatch = raw.match(/src=["']([^"']+)["']/i);
+    const url = iframeMatch ? iframeMatch[1].trim() : raw;
+    return url.replace(/&amp;/g, "&");
+  }
+
   edAddUrlBtn?.addEventListener("click", () => {
     const raw = (edVideoUrlInput?.value || "").trim();
     if (!raw) return;
@@ -513,6 +540,13 @@ export function initAdminEditor({
         poster: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`,
         caption: "",
       });
+    } else if (/itch\.io\/embed-upload/i.test(raw) || /<iframe/i.test(raw)) {
+      const embedUrl = extractEmbedUrl(raw);
+      editorMedia.push({
+        type: "game",
+        src: embedUrl,
+        caption: "",
+      });
     } else {
       editorMedia.push({
         type: "video",
@@ -520,6 +554,21 @@ export function initAdminEditor({
         caption: "",
       });
     }
+    edVideoUrlInput.value = "";
+    renderMediaList();
+  });
+
+  edAddGameBtn?.addEventListener("click", () => {
+    const embedUrl = extractEmbedUrl(edVideoUrlInput?.value || "");
+    if (!embedUrl) {
+      alert("Hãy dán link nhúng game itch.io (hoặc nguyên thẻ <iframe> copy từ itch.io) vào ô nhập trước rồi bấm + GẮN GAME.");
+      return;
+    }
+    editorMedia.push({
+      type: "game",
+      src: embedUrl,
+      caption: "",
+    });
     edVideoUrlInput.value = "";
     renderMediaList();
   });
@@ -659,7 +708,41 @@ export function initAdminEditor({
       .forEach((el) => el.classList.remove("is-dragging", "is-drag-over"));
   });
 
+  edPosterFileInput?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || pendingPosterMediaIdx === null) return;
+    const targetIdx = pendingPosterMediaIdx;
+    const posterBtn = edMediaList?.querySelector(`[data-set-poster="${targetIdx}"]`);
+    const origText = posterBtn?.textContent;
+    if (posterBtn) {
+      posterBtn.disabled = true;
+      posterBtn.textContent = "UPLOADING...";
+    }
+    try {
+      const uploadedUrl = await uploadMediaFile(file, "image");
+      if (editorMedia[targetIdx]) {
+        editorMedia[targetIdx].poster = uploadedUrl;
+        renderMediaList();
+      }
+    } catch (err) {
+      alert(err.message || "Lỗi tải ảnh xem trước.");
+      if (posterBtn) {
+        posterBtn.disabled = false;
+        posterBtn.textContent = origText;
+      }
+    } finally {
+      pendingPosterMediaIdx = null;
+      edPosterFileInput.value = "";
+    }
+  });
+
   edMediaList?.addEventListener("click", (e) => {
+    const posterBtn = e.target.closest("[data-set-poster]");
+    if (posterBtn) {
+      pendingPosterMediaIdx = Number(posterBtn.dataset.setPoster);
+      edPosterFileInput?.click();
+      return;
+    }
     const coverBtn = e.target.closest("[data-set-cover]");
     if (coverBtn) {
       editorCoverIndex = Number(coverBtn.dataset.setCover);

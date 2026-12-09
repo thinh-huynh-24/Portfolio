@@ -389,6 +389,7 @@
           </div>
           <div class="modal-caption-bar">
             <span class="modal-caption" id="modalCaption"></span>
+            <a class="zoom-btn" id="openGameNewTabBtn" href="#" target="_blank" rel="noopener noreferrer" hidden>Chơi toàn màn hình ↗</a>
             <button type="button" class="zoom-btn" id="zoomImageBtn" hidden>Phóng to ảnh ↗</button>
           </div>
         </div>
@@ -527,11 +528,13 @@
             <button type="button" class="grid-hud-btn is-active" id="edUploadImageBtn">+ TẢI ẢNH TỪ MÁY</button>
             <button type="button" class="grid-hud-btn" id="edUploadVideoBtn">+ TẢI VIDEO (.MP4)</button>
             <div class="media-url-group">
-              <input type="text" id="edVideoUrlInput" class="form-input" placeholder="Hoặc dán link YouTube / link MP4..." />
+              <input type="text" id="edVideoUrlInput" class="form-input" placeholder="Link YouTube / MP4 hoặc link nhúng game itch.io (iframe)..." />
               <button type="button" class="grid-hud-btn" id="edAddUrlBtn">+ GẮN LINK</button>
+              <button type="button" class="grid-hud-btn is-active" id="edAddGameBtn" title="Gắn link game chơi trực tiếp (itch.io embed / WebGL)">+ GẮN GAME</button>
             </div>
             <input type="file" id="edImageFileInput" accept="image/*" multiple hidden />
             <input type="file" id="edVideoFileInput" accept="video/mp4,video/webm" hidden />
+            <input type="file" id="edPosterFileInput" accept="image/*" hidden />
           </div>
 
           <div class="media-dropzone" id="edMediaDropzone">
@@ -721,6 +724,6 @@
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=22"></script>
+  <script type="module" src="./js/app.js?v=24"></script>
 </body>
 </html>

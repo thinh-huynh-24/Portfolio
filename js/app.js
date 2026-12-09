@@ -15,7 +15,7 @@ import {
   uploadMediaFile,
   extractYouTubeId,
 } from "./storage.js?v=13";
-import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=22";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=24";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=15";
 
 /* ==========================================================================
@@ -101,6 +101,7 @@ const stagePrevBtn = document.getElementById("stagePrevBtn");
 const stageNextBtn = document.getElementById("stageNextBtn");
 const stageCounterEl = document.getElementById("stageCounter");
 const modalCaptionEl = document.getElementById("modalCaption");
+const openGameNewTabBtn = document.getElementById("openGameNewTabBtn");
 const zoomImageBtn = document.getElementById("zoomImageBtn");
 const modalThumbsEl = document.getElementById("modalThumbs");
 const modalDescriptionEl = document.getElementById("modalDescription");
@@ -1402,7 +1403,7 @@ function buildModalThumbs() {
   modalThumbsEl.innerHTML = activeProject.media
     .map((m, i) => {
       const thumbSrc = m.type === "image" ? m.src : m.poster || activeProject.cover;
-      const badge = m.type === "image" ? "IMG" : "VIDEO";
+      const badge = m.type === "image" ? "IMG" : m.type === "game" ? "PLAY" : "VIDEO";
       return `
         <button
           type="button"
@@ -1426,14 +1427,19 @@ function renderModalMedia() {
   const captionText = (item.caption || "").trim();
   const hasCaption = captionText.length > 0;
   const showZoom = item.type === "image";
+  const showGameLink = item.type === "game" && Boolean(item.src);
 
   modalCaptionEl.textContent = captionText;
   modalCaptionEl.hidden = !hasCaption;
   zoomImageBtn.hidden = !showZoom;
+  if (openGameNewTabBtn) {
+    openGameNewTabBtn.hidden = !showGameLink;
+    if (showGameLink) openGameNewTabBtn.href = item.src;
+  }
 
   const captionBar = modalCaptionEl.closest(".modal-caption-bar");
   if (captionBar) {
-    captionBar.hidden = !hasCaption && !showZoom;
+    captionBar.hidden = !hasCaption && !showZoom && !showGameLink;
     captionBar.style.justifyContent = hasCaption ? "space-between" : "flex-end";
   }
 
@@ -1458,6 +1464,15 @@ function renderModalMedia() {
         src="https://www.youtube.com/embed/${item.youtubeId}?rel=0"
         title="${item.caption || activeProject.title}"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+      ></iframe>
+    `;
+  } else if (item.type === "game") {
+    modalStageEl.innerHTML = `
+      <iframe
+        src="${item.src}"
+        title="${item.caption || activeProject.title}"
+        allow="autoplay; fullscreen; gamepad; pointer-lock"
         allowfullscreen
       ></iframe>
     `;
