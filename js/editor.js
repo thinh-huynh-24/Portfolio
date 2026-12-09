@@ -783,6 +783,8 @@ export function initAdminEditor({
         ? editorTags.join(" · ")
         : edCategory.value === "game-projects"
         ? "Game Project"
+        : edCategory.value === "2d-art"
+        ? "2D"
         : "3D Model";
 
     const cleanHtml = sanitizeRichHtml(edRichContent.innerHTML);

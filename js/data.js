@@ -109,10 +109,11 @@ export const CAREER_JOURNEY = [
   },
 ];
 
-/** Các Tab phân loại dự án (Tất cả, 3D Model, Game Project) */
+/** Các Tab phân loại dự án (Tất cả, 3D Model, 2D, Game Project) */
 export const PROJECT_TABS = [
   { id: "all", label: "Tất cả" },
   { id: "3d-models", label: "3D Model" },
+  { id: "2d-art", label: "2D" },
   { id: "game-projects", label: "Game Project" },
 ];
 
