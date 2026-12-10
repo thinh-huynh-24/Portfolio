@@ -14,9 +14,41 @@ import {
   saveTabOrderToDB,
   uploadMediaFile,
   extractYouTubeId,
-} from "./storage.js?v=13";
+} from "./storage.js?v=14";
 import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=28";
-import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=29";
+import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=30";
+
+/* ==========================================================================
+   Security Helpers (HTML Escaping & URL Scheme Validation)
+   ========================================================================== */
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeUrl(url, { allowDataImage = true, allowDataPdf = false, allowMailto = false } = {}) {
+  const raw = String(url ?? "").trim();
+  if (!raw) return "";
+  if (raw.startsWith("./") || raw.startsWith("../") || raw.startsWith("/")) return raw;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (allowMailto && /^mailto:/i.test(raw)) return raw;
+  if (allowDataImage && /^data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml);base64,/i.test(raw)) {
+    return raw;
+  }
+  if (allowDataPdf && /^data:application\/pdf;base64,/i.test(raw)) {
+    return raw;
+  }
+  return "";
+}
+
+function sanitizeYouTubeId(id) {
+  const clean = String(id ?? "").trim();
+  return /^[a-zA-Z0-9_-]{11}$/.test(clean) ? clean : "";
+}
 
 /* ==========================================================================
    State
@@ -98,6 +130,8 @@ const footerPillsEl = document.getElementById("footerPills");
 // Modals
 const projectModalEl = document.getElementById("projectModal");
 const closeProjectModalBtn = document.getElementById("closeProjectModalBtn");
+const shareProjectBtn = document.getElementById("shareProjectBtn");
+const shareProjectBtnLabel = document.getElementById("shareProjectBtnLabel");
 const modalCategoryEl = document.getElementById("modalCategory");
 const modalTitleEl = document.getElementById("modalTitle");
 const modalSubtitleEl = document.getElementById("modalSubtitle");
@@ -159,8 +193,8 @@ function applyLanguage() {
     heroEyebrowEl.textContent = customHero.eyebrow;
   }
   if (heroTitleEl) {
-    const greetingText = customHero?.greeting || dict.hero.greeting;
-    const nameText = customHero?.name || dict.hero.name;
+    const greetingText = escapeHtml(customHero?.greeting || dict.hero.greeting);
+    const nameText = escapeHtml(customHero?.name || dict.hero.name);
     heroTitleEl.innerHTML = `
       <span class="hero-greeting-line">
         <span class="hero-greeting-invert">${greetingText}</span><span class="hero-greeting-comma">,</span>
@@ -1566,14 +1600,14 @@ function renderTabs() {
           role="tab"
           aria-selected="${activeTab === tab.id}"
           class="tab-btn ${activeTab === tab.id ? "is-active" : ""}"
-          data-tab-id="${tab.id}"
+          data-tab-id="${escapeHtml(tab.id)}"
           draggable="${isAdminLoggedIn ? "true" : "false"}"
           title="${isAdminLoggedIn ? "Kéo thả để đổi vị trí tab" : ""}"
         >
           <span class="tab-btn-left">
             ${isAdminLoggedIn ? '<span class="tab-drag-grip" aria-hidden="true">⋮⋮</span>' : ""}
             <span class="tab-square" aria-hidden="true"></span>
-            <span>${getTabLabel(tab)}</span>
+            <span>${escapeHtml(getTabLabel(tab))}</span>
           </span>
           <span class="tab-count">${String(getTabCount(tab.id)).padStart(2, "0")}</span>
         </button>
@@ -1602,25 +1636,30 @@ function renderProjects() {
         .map((catId) => {
           const tabObj = PROJECT_TABS.find((tItem) => tItem.id === catId);
           const label = tabObj ? getTabLabel(tabObj) : catId;
-          return `<span class="card-cat-tag"><span class="cat-tag-sq" aria-hidden="true"></span>${label}</span>`;
+          return `<span class="card-cat-tag"><span class="cat-tag-sq" aria-hidden="true"></span>${escapeHtml(label)}</span>`;
         })
         .join("");
+
+      const safeCover = escapeHtml(sanitizeUrl(project.cover) || "./assets/images/project-mech.svg");
+      const safeTitle = escapeHtml(project.title);
+      const safeId = escapeHtml(project.id);
+      const safeTag = escapeHtml(project.tag);
 
       return `
         <article
           class="project-card ${isHiddenProj ? "is-hidden-project" : ""}"
-          data-project-id="${project.id}"
+          data-project-id="${safeId}"
           draggable="${isAdminLoggedIn ? "true" : "false"}"
           tabindex="0"
           role="button"
-          aria-label="Xem dự án ${project.title}"
+          aria-label="Xem dự án ${safeTitle}"
           style="animation-delay: ${idx * 45}ms"
         >
           <div class="project-thumb-wrap">
             <img
               class="project-thumb-img"
-              src="${project.cover}"
-              alt="${project.title}"
+              src="${safeCover}"
+              alt="${safeTitle}"
               loading="lazy"
               decoding="async"
             />
@@ -1630,17 +1669,17 @@ function renderProjects() {
           </div>
           <div class="card-meta-line">
             <div class="card-meta-top">
-              <span class="card-title">${project.title}</span>
+              <span class="card-title">${safeTitle}</span>
               <span class="card-index">${indexStr}</span>
             </div>
-            <span class="card-tag">${project.tag}</span>
+            <span class="card-tag">${safeTag}</span>
           </div>
           ${
             isAdminLoggedIn
               ? `<div class="card-admin-bar">
                   <span class="card-drag-hint" title="Kéo thả thẻ để đổi thứ tự">⋮⋮</span>
-                  <button type="button" class="card-admin-btn" data-edit-project="${project.id}">${t("projects.editBtn")}</button>
-                  <button type="button" class="card-admin-btn is-danger" data-delete-project="${project.id}">${t("projects.deleteBtn")}</button>
+                  <button type="button" class="card-admin-btn" data-edit-project="${safeId}">${escapeHtml(t("projects.editBtn"))}</button>
+                  <button type="button" class="card-admin-btn is-danger" data-delete-project="${safeId}">${escapeHtml(t("projects.deleteBtn"))}</button>
                 </div>`
               : ""
           }
@@ -1871,13 +1910,13 @@ function openProjectModal(projectId) {
     modalDescriptionEl.innerHTML = sanitizeRichHtml(project.descriptionHtml);
   } else if (enProj?.description) {
     modalDescriptionEl.innerHTML = enProj.description
-      .map((paragraph) => `<p>${paragraph}</p>`)
+      .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
       .join("");
   } else if (project.descriptionHtml) {
     modalDescriptionEl.innerHTML = sanitizeRichHtml(project.descriptionHtml);
   } else {
     modalDescriptionEl.innerHTML = (project.description || [])
-      .map((paragraph) => `<p>${paragraph}</p>`)
+      .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
       .join("");
   }
 
@@ -1889,8 +1928,8 @@ function openProjectModal(projectId) {
           : spec.label;
       return `
         <div class="spec-row">
-          <span class="spec-label">${label}</span>
-          <span class="spec-value">${spec.value}</span>
+          <span class="spec-label">${escapeHtml(label)}</span>
+          <span class="spec-value">${escapeHtml(spec.value)}</span>
         </div>
       `;
     })
@@ -1900,6 +1939,16 @@ function openProjectModal(projectId) {
   preloadProjectMedia(project);
   renderModalMedia();
   renderRelatedProjectsPanel(project);
+  if (shareProjectBtn && shareProjectBtnLabel) {
+    shareProjectBtn.classList.remove("is-copied");
+    shareProjectBtnLabel.textContent = "SHARE";
+  }
+  // Sync shareable ?project=<id> query parameter in URL
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set("project", project.id);
+    window.history.replaceState(null, "", url.toString());
+  } catch {}
   projectModalEl.hidden = false;
   document.body.style.overflow = "hidden";
   const sheet = projectModalEl.querySelector(".modal-sheet");
@@ -1944,15 +1993,18 @@ function renderRelatedProjectsPanel(project) {
           return tabObj ? getTabLabel(tabObj) : catId;
         })
         .join(" · ");
+      const safeRelId = escapeHtml(rel.id);
+      const safeRelTitle = escapeHtml(rel.title);
+      const safeRelCover = escapeHtml(sanitizeUrl(rel.cover) || "./assets/images/project-mech.svg");
       return `
-        <article class="related-card" data-open-related="${rel.id}" tabindex="0" role="button" aria-label="Xem dự án liên quan ${rel.title}">
+        <article class="related-card" data-open-related="${safeRelId}" tabindex="0" role="button" aria-label="Xem dự án liên quan ${safeRelTitle}">
           <div class="related-card-thumb">
-            <img src="${rel.cover}" alt="${rel.title}" loading="lazy" decoding="async" />
+            <img src="${safeRelCover}" alt="${safeRelTitle}" loading="lazy" decoding="async" />
             <span class="related-card-arrow" aria-hidden="true">↗</span>
           </div>
           <div class="related-card-body">
-            <span class="related-card-title">${rel.title}</span>
-            <span class="related-card-cat">${catText}</span>
+            <span class="related-card-title">${safeRelTitle}</span>
+            <span class="related-card-cat">${escapeHtml(catText)}</span>
           </div>
         </article>
       `;
@@ -2003,7 +2055,10 @@ function buildModalThumbs() {
 
   modalThumbsEl.innerHTML = activeProject.media
     .map((m, i) => {
-      const thumbSrc = m.type === "image" ? m.src : m.poster || activeProject.cover;
+      const thumbSrc = escapeHtml(
+        sanitizeUrl(m.type === "image" ? m.src : m.poster || activeProject.cover) ||
+          "./assets/images/project-mech.svg"
+      );
       const badge = m.type === "image" ? "IMG" : m.type === "game" ? "PLAY" : "VIDEO";
       return `
         <button
@@ -2034,8 +2089,9 @@ function renderModalMedia() {
   modalCaptionEl.hidden = !hasCaption;
   zoomImageBtn.hidden = !showZoom;
   if (openGameNewTabBtn) {
-    openGameNewTabBtn.hidden = !showGameLink;
-    if (showGameLink) openGameNewTabBtn.href = item.src;
+    const safeGameUrl = sanitizeUrl(item.src, { allowDataImage: false });
+    openGameNewTabBtn.hidden = !(showGameLink && safeGameUrl);
+    if (showGameLink && safeGameUrl) openGameNewTabBtn.href = safeGameUrl;
   }
 
   const captionBar = modalCaptionEl.closest(".modal-caption-bar");
@@ -2044,39 +2100,51 @@ function renderModalMedia() {
     captionBar.style.justifyContent = hasCaption ? "space-between" : "flex-end";
   }
 
+  const safeAlt = escapeHtml(item.caption || activeProject.title);
+
   if (item.type === "image") {
+    const safeImgSrc = sanitizeUrl(item.src);
     // Reuse existing <img> node when switching image -> image (zero DOM teardown)
     const existingImg = modalStageEl.querySelector(":scope > img.stage-img");
     if (existingImg) {
-      existingImg.src = item.src;
+      existingImg.src = safeImgSrc;
       existingImg.alt = item.caption || activeProject.title;
     } else {
-      modalStageEl.innerHTML = `<img class="stage-img" src="${item.src}" alt="${item.caption || activeProject.title}" draggable="false" decoding="async" />`;
+      modalStageEl.innerHTML = `<img class="stage-img" src="${escapeHtml(safeImgSrc)}" alt="${safeAlt}" draggable="false" decoding="async" />`;
     }
   } else if (item.type === "video") {
+    const safeVidSrc = escapeHtml(sanitizeUrl(item.src, { allowDataImage: false }));
+    const safePoster = escapeHtml(sanitizeUrl(item.poster || activeProject.cover));
     modalStageEl.innerHTML = `
-      <video src="${item.src}" poster="${item.poster || activeProject.cover}" controls playsinline autoplay muted>
+      <video src="${safeVidSrc}" poster="${safePoster}" controls playsinline autoplay muted>
         Trình duyệt của bạn không hỗ trợ phát video.
       </video>
     `;
   } else if (item.type === "youtube") {
-    modalStageEl.innerHTML = `
+    const safeYtId = sanitizeYouTubeId(item.youtubeId);
+    modalStageEl.innerHTML = safeYtId
+      ? `
       <iframe
-        src="https://www.youtube.com/embed/${item.youtubeId}?rel=0"
-        title="${item.caption || activeProject.title}"
+        src="https://www.youtube.com/embed/${safeYtId}?rel=0"
+        title="${safeAlt}"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowfullscreen
       ></iframe>
-    `;
+    `
+      : `<div class="form-hint-box">Invalid YouTube video ID.</div>`;
   } else if (item.type === "game") {
-    modalStageEl.innerHTML = `
+    const safeGameSrc = escapeHtml(sanitizeUrl(item.src, { allowDataImage: false }));
+    modalStageEl.innerHTML = safeGameSrc
+      ? `
       <iframe
-        src="${item.src}"
-        title="${item.caption || activeProject.title}"
+        src="${safeGameSrc}"
+        title="${safeAlt}"
+        sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-popups"
         allow="autoplay; fullscreen; gamepad; pointer-lock"
         allowfullscreen
       ></iframe>
-    `;
+    `
+      : `<div class="form-hint-box">Invalid game embed URL.</div>`;
   } else {
     modalStageEl.innerHTML = `
       <div class="modal-video-placeholder">
@@ -2204,7 +2272,55 @@ function closeProjectModal() {
   projectModalEl.hidden = true;
   modalStageEl.innerHTML = "";
   document.body.style.overflow = "";
+  activeProject = null;
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("project")) {
+      url.searchParams.delete("project");
+      window.history.replaceState(null, "", url.toString());
+    }
+  } catch {}
 }
+
+let shareCopyTimer = null;
+shareProjectBtn?.addEventListener("click", async () => {
+  if (!activeProject) return;
+  const shareUrlObj = new URL(window.location.href);
+  shareUrlObj.hash = "";
+  shareUrlObj.searchParams.set("project", activeProject.id);
+  const shareUrl = shareUrlObj.toString();
+
+  let copied = false;
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      copied = true;
+    } catch {}
+  }
+  if (!copied) {
+    const ta = document.createElement("textarea");
+    ta.value = shareUrl;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      copied = true;
+    } catch {}
+    ta.remove();
+  }
+
+  if (shareProjectBtnLabel) {
+    shareProjectBtn.classList.add("is-copied");
+    shareProjectBtnLabel.textContent = copied ? "✓ COPIED" : "LINK READY";
+    clearTimeout(shareCopyTimer);
+    shareCopyTimer = setTimeout(() => {
+      shareProjectBtn.classList.remove("is-copied");
+      shareProjectBtnLabel.textContent = "SHARE";
+    }, 2000);
+  }
+});
 
 closeProjectModalBtn.addEventListener("click", closeProjectModal);
 projectModalEl.addEventListener("click", (e) => {
@@ -2261,8 +2377,8 @@ function renderAboutAndJourney() {
             : row.value;
         return `
           <div class="about-info-row">
-            <span class="about-info-label">${label}</span>
-            <span class="about-info-value">${value}</span>
+            <span class="about-info-label">${escapeHtml(label)}</span>
+            <span class="about-info-value">${escapeHtml(value)}</span>
           </div>
         `;
       })
@@ -2288,12 +2404,12 @@ function renderAboutAndJourney() {
           <div class="about-skill-group">
             ${
               group.title
-                ? `<h3 class="about-skill-group-title"><span class="about-skill-group-sq" aria-hidden="true"></span>${group.title}</h3>`
+                ? `<h3 class="about-skill-group-title"><span class="about-skill-group-sq" aria-hidden="true"></span>${escapeHtml(group.title)}</h3>`
                 : ""
             }
             <div class="about-skill-group-tags">
               ${(group.items || [])
-                .map((skill) => `<span class="about-skill-tag">${skill}</span>`)
+                .map((skill) => `<span class="about-skill-tag">${escapeHtml(skill)}</span>`)
                 .join("")}
             </div>
           </div>
@@ -2316,11 +2432,11 @@ function renderAboutAndJourney() {
             <span class="journey-node" aria-hidden="true"></span>
             <div class="journey-card">
               <div class="journey-meta">
-                <span class="journey-period">${enItem?.period || item.period}</span>
-                <span class="journey-org">${enItem?.org || item.org}</span>
+                <span class="journey-period">${escapeHtml(enItem?.period || item.period)}</span>
+                <span class="journey-org">${escapeHtml(enItem?.org || item.org)}</span>
               </div>
-              <h3 class="journey-role">${enItem?.role || item.role}</h3>
-              <p class="journey-desc">${enItem?.description || item.description}</p>
+              <h3 class="journey-role">${escapeHtml(enItem?.role || item.role)}</h3>
+              <p class="journey-desc">${escapeHtml(enItem?.description || item.description)}</p>
             </div>
           </article>
         `;
@@ -2454,10 +2570,10 @@ function initBackgroundMusic(initialPlaylist) {
               type="button"
               class="music-track-btn ${idx === currentTrackIdx ? "is-active" : ""}"
               data-track-idx="${idx}"
-              title="${track.title}"
+              title="${escapeHtml(track.title)}"
             >
               <span class="music-track-idx">${String(idx + 1).padStart(2, "0")}</span>
-              <span class="music-track-title">${track.title}</span>
+              <span class="music-track-title">${escapeHtml(track.title)}</span>
               <span class="music-track-type">${track.audioUrl ? "MP3" : "YT"}</span>
             </button>
             ${
@@ -2809,7 +2925,8 @@ function initCvDownload() {
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-download-cv]");
     if (!btn) return;
-    const cvUrl = currentProfileData?.about?.cvUrl || "";
+    const rawCvUrl = currentProfileData?.about?.cvUrl || "";
+    const cvUrl = sanitizeUrl(rawCvUrl, { allowDataImage: false, allowDataPdf: true });
     const fileName = currentProfileData?.about?.cvFileName || "Huynh-Thinh-CV.pdf";
 
     if (!cvUrl) {
@@ -3121,6 +3238,15 @@ async function bootstrap() {
   });
 
   applyLanguage();
+
+  // Auto-open shared project if URL contains ?project=<id>
+  try {
+    const sharedProjectId = new URLSearchParams(window.location.search).get("project");
+    if (sharedProjectId) {
+      const targetProj = getVisibleProjects().find((p) => p.id === sharedProjectId);
+      if (targetProj) openProjectModal(targetProj.id);
+    }
+  } catch {}
 
   setLoaderProgress(90, "LOADING VISUAL ASSETS...");
   await Promise.all([

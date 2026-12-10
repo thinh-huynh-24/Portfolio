@@ -26,7 +26,7 @@ let supabaseClientPromise = null;
 async function getSupabaseClient() {
   if (!isSupabaseConfigured()) return null;
   if (!supabaseClientPromise) {
-    supabaseClientPromise = import("https://esm.sh/@supabase/supabase-js@2")
+    supabaseClientPromise = import("https://esm.sh/@supabase/supabase-js@2.49.1")
       .then(({ createClient }) =>
         createClient(CLOUD_CONFIG.SUPABASE_URL.trim(), CLOUD_CONFIG.SUPABASE_ANON_KEY.trim())
       )
@@ -40,48 +40,34 @@ async function getSupabaseClient() {
 }
 
 /* ==========================================================================
-   Auth Helpers (Supabase Auth when configured, else Local Demo Auth)
+   Auth Helpers (Supabase Auth)
    ========================================================================== */
-const LOCAL_DEMO_USER = "admin";
-const LOCAL_DEMO_PASS = "thinh3d";
-const LOCAL_AUTH_SESSION_KEY = "thinh_portfolio_admin_auth";
-
 export async function checkAdminSession() {
-  if (isSupabaseConfigured()) {
-    const sb = await getSupabaseClient();
-    if (!sb) return false;
-    const { data } = await sb.auth.getSession();
-    return Boolean(data?.session);
-  }
-  return sessionStorage.getItem(LOCAL_AUTH_SESSION_KEY) === "1";
+  if (!isSupabaseConfigured()) return false;
+  const sb = await getSupabaseClient();
+  if (!sb) return false;
+  const { data } = await sb.auth.getSession();
+  return Boolean(data?.session);
 }
 
 export async function signInAdmin(identifier, password) {
-  if (isSupabaseConfigured()) {
-    const sb = await getSupabaseClient();
-    if (!sb) return { ok: false, error: "Không thể kết nối Supabase." };
-    const { error } = await sb.auth.signInWithPassword({
-      email: identifier,
-      password,
-    });
-    if (error) return { ok: false, error: error.message };
-    return { ok: true };
+  if (!isSupabaseConfigured()) {
+    return { ok: false, error: "Supabase Auth chưa được cấu hình trong js/config.js." };
   }
-
-  if (identifier === LOCAL_DEMO_USER && password === LOCAL_DEMO_PASS) {
-    sessionStorage.setItem(LOCAL_AUTH_SESSION_KEY, "1");
-    return { ok: true };
-  }
-  return { ok: false, error: "Invalid username or password." };
+  const sb = await getSupabaseClient();
+  if (!sb) return { ok: false, error: "Không thể kết nối Supabase." };
+  const { error } = await sb.auth.signInWithPassword({
+    email: identifier,
+    password,
+  });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
 }
 
 export async function signOutAdmin() {
-  if (isSupabaseConfigured()) {
-    const sb = await getSupabaseClient();
-    if (sb) await sb.auth.signOut();
-    return;
-  }
-  sessionStorage.removeItem(LOCAL_AUTH_SESSION_KEY);
+  if (!isSupabaseConfigured()) return;
+  const sb = await getSupabaseClient();
+  if (sb) await sb.auth.signOut();
 }
 
 /* ==========================================================================

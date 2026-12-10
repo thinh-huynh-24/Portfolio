@@ -107,7 +107,7 @@ export const TRANSLATIONS = {
       userLabel: "TÀI KHOẢN",
       passLabel: "MẬT KHẨU",
       error: "Sai tài khoản hoặc mật khẩu.",
-      hint: "<strong>Bản chạy thử local:</strong> Tài khoản <code>admin</code> · Mật khẩu <code>thinh3d</code>.<br />Bài đăng, ảnh &amp; video sẽ lưu bền vững trong trình duyệt (IndexedDB).",
+      hint: "",
       submit: "XÁC NHẬN ĐĂNG NHẬP",
     },
     editor: {
@@ -249,7 +249,7 @@ export const TRANSLATIONS = {
       userLabel: "USERNAME",
       passLabel: "PASSWORD",
       error: "Invalid username or password.",
-      hint: "<strong>Local preview mode:</strong> Username <code>admin</code> · Password <code>thinh3d</code>.<br />Posts, images &amp; videos persist locally in your browser (IndexedDB).",
+      hint: "",
       submit: "CONFIRM LOGIN",
     },
     editor: {

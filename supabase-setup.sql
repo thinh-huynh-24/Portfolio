@@ -24,25 +24,26 @@ create policy "Public can read portfolio_state"
   for select
   using (true);
 
--- 2. Chỉ tài khoản Admin đã đăng nhập (Supabase Auth) mới được thêm / sửa / xóa
+-- 2. CHỈ ĐÚNG EMAIL ADMIN CỦA BẠN (Supabase Auth) mới được thêm / sửa / xóa
+-- (Ngăn người lạ tự đăng ký tài khoản mới rồi sửa/xóa dữ liệu)
 drop policy if exists "Authenticated admin can insert portfolio_state" on public.portfolio_state;
 create policy "Authenticated admin can insert portfolio_state"
   on public.portfolio_state
   for insert
   to authenticated
-  with check (true);
+  with check (lower(coalesce(auth.jwt() ->> 'email', '')) = 'huynhquangthinh28@gmail.com');
 
 drop policy if exists "Authenticated admin can update portfolio_state" on public.portfolio_state;
 create policy "Authenticated admin can update portfolio_state"
   on public.portfolio_state
   for update
   to authenticated
-  using (true)
-  with check (true);
+  using (lower(coalesce(auth.jwt() ->> 'email', '')) = 'huynhquangthinh28@gmail.com')
+  with check (lower(coalesce(auth.jwt() ->> 'email', '')) = 'huynhquangthinh28@gmail.com');
 
 drop policy if exists "Authenticated admin can delete portfolio_state" on public.portfolio_state;
 create policy "Authenticated admin can delete portfolio_state"
   on public.portfolio_state
   for delete
   to authenticated
-  using (true);
+  using (lower(coalesce(auth.jwt() ->> 'email', '')) = 'huynhquangthinh28@gmail.com');

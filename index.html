@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>thinh.huynh - Game Programming &amp; 3D Modeling</title>
   <link rel="icon" type="image/svg+xml" href="./assets/images/favicon.svg" />
   <meta name="description" content="Game Programming &amp; 3D Modeling Portfolio by Huynh Thinh." />
@@ -19,7 +20,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./css/style.css?v=32" />
+  <link rel="stylesheet" href="./css/style.css?v=33" />
   <script>
     if (localStorage.getItem("thinh_portfolio_theme") === "dark") {
       document.documentElement.setAttribute("data-theme", "dark");
@@ -407,11 +408,20 @@
             <h2 class="modal-title" id="modalTitle"></h2>
             <p class="modal-subtitle" id="modalSubtitle"></p>
           </div>
-          <button type="button" class="modal-close-btn" id="closeProjectModalBtn" aria-label="Đóng chi tiết dự án">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
+          <div class="modal-header-actions">
+            <button type="button" class="modal-share-btn" id="shareProjectBtn" title="Sao chép link dự án" aria-label="Chia sẻ link dự án">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              <span id="shareProjectBtnLabel">SHARE</span>
+            </button>
+            <button type="button" class="modal-close-btn" id="closeProjectModalBtn" aria-label="Đóng chi tiết dự án">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <!-- Main Media Stage -->
@@ -485,12 +495,9 @@
           <input type="password" id="loginPassInput" class="form-input" placeholder="••••••" required autocomplete="current-password" />
         </label>
 
-        <p class="form-error" id="loginError" hidden>Sai tài khoản hoặc mật khẩu.</p>
+        <p class="form-error" id="loginError" hidden>Sai email hoặc mật khẩu.</p>
 
-        <div class="form-hint-box">
-          <strong>Bản chạy thử local:</strong> Tài khoản <code>admin</code> · Mật khẩu <code>thinh3d</code>.<br />
-          Bài đăng, ảnh &amp; video sẽ lưu bền vững trong trình duyệt (IndexedDB).
-        </div>
+        <div class="form-hint-box" hidden></div>
 
         <div class="form-actions">
           <button type="submit" class="yorha-btn is-primary">
@@ -840,6 +847,6 @@
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=35"></script>
+  <script type="module" src="./js/app.js?v=38"></script>
 </body>
 </html>
