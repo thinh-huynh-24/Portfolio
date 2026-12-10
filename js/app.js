@@ -14,8 +14,8 @@ import {
   saveTabOrderToDB,
   uploadMediaFile,
   extractYouTubeId,
-} from "./storage.js?v=14";
-import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=28";
+} from "./storage.js?v=15";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=29";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=30";
 
 /* ==========================================================================

@@ -19,24 +19,22 @@ const PLAYLIST_KEY = "bgm_playlist_v1";
 const TAB_ORDER_KEY = "tab_order_v1";
 
 /* ==========================================================================
-   Supabase Client (Lazy ESM Import)
+   Supabase Client (Global Singleton so all modules share the exact same Auth session)
    ========================================================================== */
-let supabaseClientPromise = null;
-
 async function getSupabaseClient() {
   if (!isSupabaseConfigured()) return null;
-  if (!supabaseClientPromise) {
-    supabaseClientPromise = import("https://esm.sh/@supabase/supabase-js@2.49.1")
+  if (!window.__thinhSupabaseClientPromise) {
+    window.__thinhSupabaseClientPromise = import("https://esm.sh/@supabase/supabase-js@2.49.1")
       .then(({ createClient }) =>
         createClient(CLOUD_CONFIG.SUPABASE_URL.trim(), CLOUD_CONFIG.SUPABASE_ANON_KEY.trim())
       )
       .catch((err) => {
         console.error("Failed to load Supabase SDK:", err);
-        supabaseClientPromise = null;
+        window.__thinhSupabaseClientPromise = null;
         return null;
       });
   }
-  return supabaseClientPromise;
+  return window.__thinhSupabaseClientPromise;
 }
 
 /* ==========================================================================
@@ -135,6 +133,11 @@ async function saveState(key, value) {
   if (isSupabaseConfigured()) {
     const sb = await getSupabaseClient();
     if (!sb) throw new Error("Supabase client unavailable");
+    const { data: sessionData } = await sb.auth.getSession();
+    if (!sessionData?.session) {
+      alert("Phiên đăng nhập Admin đã hết hạn. Vui lòng bấm THOÁT rồi ĐĂNG NHẬP lại nhé!");
+      throw new Error("Admin session expired");
+    }
     const { error } = await sb
       .from("portfolio_state")
       .upsert(
