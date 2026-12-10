@@ -15,7 +15,7 @@ import {
   uploadMediaFile,
   extractYouTubeId,
 } from "./storage.js?v=13";
-import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=27";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=28";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=29";
 
 /* ==========================================================================
@@ -2817,10 +2817,35 @@ function initCvDownload() {
       return;
     }
 
+    if (cvUrl.startsWith("data:")) {
+      fetch(cvUrl)
+        .then((res) => res.blob())
+        .then((blob) => {
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = blobUrl;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+        })
+        .catch(() => {
+          const a = document.createElement("a");
+          a.href = cvUrl;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        });
+      return;
+    }
+
     const a = document.createElement("a");
     a.href = cvUrl;
     a.download = fileName;
     a.target = "_blank";
+    a.rel = "noopener noreferrer";
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -2871,12 +2896,183 @@ function dismissLoader() {
 }
 
 /* ==========================================================================
+   Corner Pixel Companion Mascot (14x14 YoRHa Mini-Bot)
+   ========================================================================== */
+function initPixelMascot() {
+  const canvas = document.getElementById("pixelMascotCanvas");
+  const btn = document.getElementById("pixelMascotBtn");
+  const bubble = document.getElementById("pixelMascotBubble");
+  if (!canvas || !btn) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const SCALE = 4; // 14x14 grid -> 56x56px
+  let frame = 0;
+  let eyeOffsetX = 0;
+  let isBlinking = false;
+  let nextBlinkAt = performance.now() + 2600;
+  let happyUntil = 0;
+  let bubbleTimer = null;
+  let msgIdx = 0;
+
+  const MESSAGES = [
+    "HELLO! WELCOME TO THINH'S PORTFOLIO",
+    "TRY ✦ FX OR ▶ SNAKE IN THE MATRIX!",
+    "CLICK BGM FOR BACKGROUND MUSIC ♪",
+    "TRY ☾ NIGHT MODE IN THE HEADER",
+    "THANK YOU FOR VISITING ♥",
+  ];
+
+  // Base 14x14 pixel sprite (O=outline, B=body, L=highlight, D=visor, A=antenna)
+  const SPRITE_IDLE = [
+    "......AA......",
+    "......OO......",
+    "...OOOOOOOO...",
+    "..OLLLLLLLLO..",
+    "..OBBBBBBBBO..",
+    "..OBDDDDDDBO..",
+    "..OBDDDDDDBO..",
+    "..OBBBBBBBBO..",
+    "...OOOOOOOO...",
+    "....OBBBBO....",
+    "...OOBBBBOO...",
+    "....OOOOOO....",
+    "....OO..OO....",
+    "..............",
+  ];
+
+  function drawMascot() {
+    const now = performance.now();
+    const dark = isDarkTheme();
+    const isHappy = now < happyUntil;
+
+    if (!isBlinking && now >= nextBlinkAt) {
+      isBlinking = true;
+      setTimeout(() => {
+        isBlinking = false;
+        nextBlinkAt = performance.now() + 2400 + Math.random() * 2800;
+        drawMascot();
+      }, 140);
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle idle bob (0 or 1px) or happy jump (-2px)
+    const bobY = isHappy ? (frame % 2 === 0 ? -1 : -2) : (frame % 4 >= 2 ? 1 : 0);
+
+    // Ground pixel shadow (stays grounded at row 13)
+    ctx.fillStyle = dark ? "rgba(0, 0, 0, 0.45)" : "rgba(69, 65, 56, 0.22)";
+    const shadowInset = isHappy ? 4 : 3;
+    ctx.fillRect(shadowInset * SCALE, 13 * SCALE, (14 - shadowInset * 2) * SCALE, SCALE);
+
+    const palette = dark
+      ? {
+          O: "#dcd6c2",
+          B: "#333028",
+          L: "#4a453a",
+          D: "#181613",
+          A: isHappy ? "#f2c64d" : "#e66b55",
+        }
+      : {
+          O: "#454138",
+          B: "#ede8d7",
+          L: "#faf7ee",
+          D: "#2b2822",
+          A: isHappy ? "#c99a2e" : "#b94e3a",
+        };
+
+    // Draw sprite rows
+    for (let r = 0; r < SPRITE_IDLE.length; r++) {
+      const rowStr = SPRITE_IDLE[r];
+      const drawR = r + bobY;
+      if (drawR < 0 || drawR >= 14) continue;
+      for (let c = 0; c < rowStr.length; c++) {
+        const ch = rowStr[c];
+        if (ch === ".") continue;
+        ctx.fillStyle = palette[ch];
+        ctx.fillRect(c * SCALE, drawR * SCALE, SCALE, SCALE);
+      }
+    }
+
+    // Draw expressive eyes inside the visor (cols 4..9, rows 5..6)
+    const eyeRow = 5 + bobY;
+    if (eyeRow >= 0 && eyeRow + 1 < 14) {
+      const leftEyeX = 5 + eyeOffsetX;
+      const rightEyeX = 8 + eyeOffsetX;
+      ctx.fillStyle = isHappy
+        ? (dark ? "#f2c64d" : "#f2c64d")
+        : (dark ? "#e66b55" : "#f0ead6");
+
+      if (isHappy) {
+        // Happy ^ ^ pixel eyes
+        ctx.fillRect(leftEyeX * SCALE, eyeRow * SCALE, SCALE, SCALE);
+        ctx.fillRect(rightEyeX * SCALE, eyeRow * SCALE, SCALE, SCALE);
+        ctx.fillStyle = dark ? "#f2c64d" : "#e66b55";
+        ctx.fillRect(4 * SCALE, (eyeRow + 2) * SCALE, SCALE, SCALE);
+        ctx.fillRect(9 * SCALE, (eyeRow + 2) * SCALE, SCALE, SCALE);
+      } else if (isBlinking) {
+        // Blinking flat eyes
+        ctx.fillRect(leftEyeX * SCALE, (eyeRow + 1) * SCALE, SCALE, SCALE);
+        ctx.fillRect(rightEyeX * SCALE, (eyeRow + 1) * SCALE, SCALE, SCALE);
+      } else {
+        // Normal glowing eyes
+        ctx.fillRect(leftEyeX * SCALE, eyeRow * SCALE, SCALE, SCALE * 2);
+        ctx.fillRect(rightEyeX * SCALE, eyeRow * SCALE, SCALE, SCALE * 2);
+      }
+    }
+  }
+
+  // Subtle eye tracking toward cursor
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const dx = e.clientX - cx;
+      const nextOffset = dx < -140 ? -1 : dx > 40 ? 1 : 0;
+      if (nextOffset !== eyeOffsetX) {
+        eyeOffsetX = nextOffset;
+        drawMascot();
+      }
+    },
+    { passive: true }
+  );
+
+  // Interactive click: happy hop + YoRHa speech bubble
+  btn.addEventListener("click", () => {
+    happyUntil = performance.now() + 1300;
+    frame = 0;
+    drawMascot();
+
+    if (bubble) {
+      bubble.textContent = MESSAGES[msgIdx % MESSAGES.length];
+      msgIdx += 1;
+      bubble.hidden = false;
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(() => {
+        bubble.hidden = true;
+      }, 3400);
+    }
+  });
+
+  // Low-frequency authentic retro pixel animation (only when tab visible)
+  setInterval(() => {
+    if (document.hidden) return;
+    frame = (frame + 1) % 8;
+    drawMascot();
+  }, 240);
+
+  drawMascot();
+}
+
+/* ==========================================================================
    Bootstrap
    ========================================================================== */
 async function bootstrap() {
   setLoaderProgress(18, "INITIALIZING INTERFACE...");
   initThemeSwitcher();
   initCustomCursor();
+  initPixelMascot();
   initLanguageSwitcher();
   initProfile();
   initNavigation();

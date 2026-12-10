@@ -1,0 +1,175 @@
+%-------------------------------------------------------------------------------
+% HARVARD RESUME TEMPLATE (ENGLISH) - HUYNH QUANG THINH
+% Compatible with TeXPage & Overleaf (auto-detects pdfLaTeX / XeLaTeX / LuaLaTeX)
+%-------------------------------------------------------------------------------
+
+\documentclass[10pt, a4paper]{article}
+
+% --- FONT & ENCODING (Supports pdfLaTeX, XeLaTeX, and LuaLaTeX) ---
+\usepackage{iftex}
+\ifPDFTeX
+    \usepackage[utf8]{inputenc}
+    \usepackage[T1]{fontenc}
+    \usepackage{tgtermes} % Times-style font (Harvard standard)
+\else
+    \usepackage{fontspec}
+    \setmainfont{TeX Gyre Termes}
+\fi
+
+% --- MARGINS & LAYOUT ---
+\usepackage[
+    top=0.5in,
+    bottom=0.5in,
+    left=0.55in,
+    right=0.55in
+]{geometry}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage[hidelinks]{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+% --- SECTION FORMATTING ---
+\titleformat{\section}
+  {\normalsize\bfseries}
+  {}
+  {0em}
+  {}
+  [\titlerule]
+
+\titlespacing*{\section}{0pt}{9pt}{4pt}
+
+% --- LIST FORMATTING ---
+\setlist[itemize]{
+    leftmargin=1.4em,
+    nosep,
+    topsep=2pt,
+    partopsep=0pt
+}
+
+% --- HELPER MACROS ---
+% 2-line entry: Line 1 (Organization | Location), Line 2 (Title/Role | Dates)
+\newcommand{\resumeEntry}[4]{
+    \vspace{2pt}
+    \begin{tabularx}{\textwidth}{@{} X r @{}}
+        \textbf{#1} & #2 \\
+        \textit{#3} & \textit{#4} \\
+    \end{tabularx}
+    \vspace{-2pt}
+}
+
+% 1-line entry for Projects: (Project Name | Tech Stack | Dates)
+\newcommand{\projectEntry}[3]{
+    \vspace{3pt}
+    \begin{tabularx}{\textwidth}{@{} X r @{}}
+        \textbf{#1} $|$ \textit{#2} & \textit{#3} \\
+    \end{tabularx}
+    \vspace{-2pt}
+}
+
+%===============================================================================
+\begin{document}
+
+%-------------------------------------------------------------------------------
+% 1. HEADER
+%-------------------------------------------------------------------------------
+\begin{center}
+    {\LARGE \textbf{HUYNH QUANG THINH}} \\[4pt]
+    Ho Chi Minh City, Vietnam $\cdot$ (+84) 339 509 610 $\cdot$ \href{mailto:huynhquangthinh28@gmail.com}{huynhquangthinh28@gmail.com} \\
+    \href{https://www.linkedin.com/in/thinh-hhuynh/}{linkedin.com/in/thinh-hhuynh} $\cdot$
+    \href{https://github.com/thinh-huynh-24}{github.com/thinh-huynh-24} $\cdot$
+    \href{https://thinh-huynh-24.github.io/Portfolio/}{thinh-huynh-24.github.io/Portfolio}
+\end{center}
+\vspace{-6pt}
+
+%-------------------------------------------------------------------------------
+% 2. EDUCATION
+%-------------------------------------------------------------------------------
+\section{EDUCATION}
+
+\resumeEntry
+    {Ho Chi Minh City University of Technology -- VNU-HCM (HCMUT)} {Ho Chi Minh City, Vietnam}
+    {Bachelor of Engineering in Computer Science -- Classification: Good} {Sep 2022 -- Oct 2026}
+\begin{itemize}
+    \item \textbf{Relevant Coursework:} Game Programming, Computer Graphics, Object-Oriented Programming, Data Structures \& Algorithms, Software Engineering.
+\end{itemize}
+
+%-------------------------------------------------------------------------------
+% 3. CERTIFICATIONS
+%-------------------------------------------------------------------------------
+\section{CERTIFICATIONS}
+
+\begin{tabularx}{\textwidth}{@{} X r @{}}
+    \textbf{TOEIC -- 805/990} (Listening \& Reading) & \textit{Nov 2025 -- Nov 2027} \\
+\end{tabularx}
+
+%-------------------------------------------------------------------------------
+% 4. PROJECTS
+%-------------------------------------------------------------------------------
+\section{PROJECTS}
+
+\projectEntry
+    {Pawra -- Cozy 3D Farming Game (Graduation Project)} {Unity, C\#, Blender, Substance 3D Designer, Shader Graph} {2026}
+\begin{itemize}
+    \item Designed a decoupled gameplay architecture using the \textbf{Observer pattern} and \textbf{ScriptableObject Event Channels}, enabling independent systems such as farming, inventory, weather, and seasonal cycles to communicate without direct dependencies.
+    \item Developed a \textbf{ScriptableObject-based data architecture} separating static configuration, runtime states, and persistent save data to improve data management and save/load consistency.
+    \item Implemented a \textbf{Finite State Machine (FSM)} to manage player behaviors, state transitions, and animation synchronization.
+    \item Improved rendering and runtime efficiency through \textbf{Object Pooling, Occlusion Culling, LOD, and GPU Instancing}.
+    \item Created procedural materials in \textbf{Substance 3D Designer} and developed custom \textbf{Toon Shaders} in \textbf{Shader Graph} to establish a consistent stylized visual style across game assets.
+    \item Modeled, rigged, and animated the main 3D character in \textbf{Blender}, including hand-painted textures.
+    \item \textbf{GitHub:} \href{https://github.com/thinh-huynh-24/Pawra}{github.com/thinh-huynh-24/Pawra}
+\end{itemize}
+
+\projectEntry
+    {Punch Party -- Mobile Action Game (Technical Assessment)} {Unity, C\#} {2024}
+\begin{itemize}
+    \item Developed and delivered a playable mobile game prototype in \textbf{Unity (C\#)} within \textbf{one week} as part of a technical assessment, handling the complete development and build process.
+    \item Adapted gameplay mechanics and UI/UX for \textbf{touch-based controls}, ensuring responsive input and intuitive interactions on mobile devices.
+    \item Optimized mobile rendering performance using \textbf{Object Pooling, Baked Lighting, and Texture Atlasing} to reduce runtime overhead and draw calls.
+    \item \textbf{GitHub:} \href{https://github.com/thinh-huynh-24/Punch-Party}{github.com/thinh-huynh-24/Punch-Party}
+\end{itemize}
+
+\projectEntry
+    {War of Tanks -- 3D Arcade Tank Game} {Unity, C\#, Netcode for GameObjects} {2023}
+\begin{itemize}
+    \item Developed a 3D arcade tank game in \textbf{Unity (C\#)} featuring progressively challenging enemy waves and real-time \textbf{LAN multiplayer (PvP)} using \textbf{Netcode for GameObjects}.
+    \item Optimized arena performance during high-density enemy waves using \textbf{Object Pooling} and \textbf{Occlusion Culling}, reducing unnecessary object instantiation and rendering overhead.
+    \item \textbf{GitHub:} \href{https://github.com/thinh-huynh-24/War-of-Tanks}{github.com/thinh-huynh-24/War-of-Tanks}
+\end{itemize}
+
+\projectEntry
+    {Smash Zombies -- 2D Pixel Art Game} {Python, Pygame, Aseprite} {2023}
+\begin{itemize}
+    \item Developed a 2D game from scratch using \textbf{Python} and \textbf{Pygame}, implementing core gameplay mechanics and game logic.
+    \item Created custom \textbf{pixel-art sprites, animations, and environments} in \textbf{Aseprite}, establishing a cohesive retro visual style.
+    \item \textbf{GitHub:} \href{https://github.com/thinh-huynh-24/Smash\_Zombies}{github.com/thinh-huynh-24/Smash\_Zombies}
+\end{itemize}
+
+%-------------------------------------------------------------------------------
+% 5. ACTIVITIES
+%-------------------------------------------------------------------------------
+\section{ACTIVITIES}
+
+\resumeEntry
+    {CSE Multimedia -- Faculty of Computer Science \& Engineering (HCMUT)} {Ho Chi Minh City, Vietnam}
+    {Graphic Designer} {2024 -- 2025}
+\begin{itemize}
+    \item Designed \textbf{social media posts, event merchandise, and print materials} (including Lunar New Year red envelopes and the internal \textbf{Mochi} mascot) using \textbf{Adobe Photoshop} and \textbf{Blender}.
+    \item Created 3D promotional display installations and photo spot designs in \textbf{Blender} for \textbf{CSE JobFair 2025}, supporting faculty event branding and visual communication.
+\end{itemize}
+
+%-------------------------------------------------------------------------------
+% 6. SKILLS
+%-------------------------------------------------------------------------------
+\section{SKILLS}
+
+\begin{itemize}[leftmargin=0pt, label={}]
+    \item \textbf{Programming \& Game Development:} C\#, Python (Pygame), Unity, Gameplay Programming, OOP, Design Patterns, ScriptableObjects, Netcode for GameObjects, NavMesh AI.
+    \item \textbf{Game Optimization:} Object Pooling, Occlusion Culling, LOD, GPU Instancing, Baked Lighting, Texture Atlasing.
+    \item \textbf{3D Art \& Technical Art:} Blender, Substance 3D Designer, Shader Graph, 3D Character Modeling, Hard-Surface Modeling, UV Mapping, Hand-Painted Texturing, Lighting.
+    \item \textbf{Design \& Tools:} Git, GitHub, Figma, Adobe Photoshop, Aseprite, UI/UX Design.
+\end{itemize}
+
+\end{document}

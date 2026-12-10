@@ -1,5 +1,6 @@
 import {
   uploadMediaFile,
+  fileToDataURL,
   extractYouTubeId,
   checkAdminSession,
   signInAdmin,
@@ -1280,7 +1281,12 @@ export function initAdminEditor({
       pfUploadCvBtn.textContent = "UPLOADING PDF...";
     }
     try {
-      pfDraftCvUrl = await uploadMediaFile(file, "auto");
+      // Lưu trực tiếp PDF (<= 5MB) dạng DataURL trong Supabase để tránh lỗi 401 ACL chặn PDF của Cloudinary
+      if (file.size <= 5 * 1024 * 1024) {
+        pfDraftCvUrl = await fileToDataURL(file);
+      } else {
+        pfDraftCvUrl = await uploadMediaFile(file, "raw");
+      }
       pfDraftCvFileName = file.name || "Huynh-Thinh-CV.pdf";
       if (pfCvFileNameLabel) pfCvFileNameLabel.textContent = `✓ ${pfDraftCvFileName}`;
     } catch (err) {

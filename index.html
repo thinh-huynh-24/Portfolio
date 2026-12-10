@@ -19,7 +19,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./css/style.css?v=31" />
+  <link rel="stylesheet" href="./css/style.css?v=32" />
   <script>
     if (localStorage.getItem("thinh_portfolio_theme") === "dark") {
       document.documentElement.setAttribute("data-theme", "dark");
@@ -821,11 +821,25 @@
     <img id="lightboxImg" src="" alt="" />
   </div>
 
+  <!-- Corner Pixel Companion Mascot -->
+  <div class="pixel-mascot-wrap" id="pixelMascotWrap">
+    <div class="pixel-mascot-bubble" id="pixelMascotBubble" hidden role="status"></div>
+    <button
+      type="button"
+      class="pixel-mascot-btn"
+      id="pixelMascotBtn"
+      title="Click me!"
+      aria-label="Pixel character companion"
+    >
+      <canvas id="pixelMascotCanvas" width="56" height="56" aria-hidden="true"></canvas>
+    </button>
+  </div>
+
   <!-- Hidden YouTube IFrame Player Host for BGM -->
   <div class="yt-bgm-host" aria-hidden="true">
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=33"></script>
+  <script type="module" src="./js/app.js?v=35"></script>
 </body>
 </html>
