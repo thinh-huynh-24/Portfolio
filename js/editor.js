@@ -5,7 +5,7 @@ import {
   checkAdminSession,
   signInAdmin,
   signOutAdmin,
-} from "./storage.js?v=17";
+} from "./storage.js?v=18";
 import { isSupabaseConfigured, isCloudinaryConfigured } from "./config.js";
 
 const PRESET_TAGS = [

@@ -59,6 +59,9 @@ export async function signInAdmin(identifier, password) {
     password,
   });
   if (error) return { ok: false, error: error.message };
+  try {
+    localStorage.setItem(ADMIN_DEVICE_KEY, "1");
+  } catch {}
   return { ok: true };
 }
 
@@ -254,10 +257,24 @@ export async function savePlaylistToDB(list) {
    ========================================================================== */
 const VISIT_SESSION_KEY = "thinh_portfolio_visit_counted";
 const VISITOR_UNIQUE_KEY = "thinh_portfolio_visitor_seen";
+const ADMIN_DEVICE_KEY = "thinh_portfolio_is_admin_device";
 
 export async function recordPortfolioVisit() {
   if (!isSupabaseConfigured()) return;
   try {
+    // Không đếm trên trình duyệt đã từng đăng nhập Admin
+    if (localStorage.getItem(ADMIN_DEVICE_KEY) === "1") return;
+
+    const sb = await getSupabaseClient();
+    if (!sb) return;
+
+    // Không đếm nếu đang có phiên đăng nhập Admin
+    const { data: sessionData } = await sb.auth.getSession();
+    if (sessionData?.session) {
+      localStorage.setItem(ADMIN_DEVICE_KEY, "1");
+      return;
+    }
+
     // Only count once per browser tab/session (refreshing won't spam)
     if (sessionStorage.getItem(VISIT_SESSION_KEY) === "1") return;
     sessionStorage.setItem(VISIT_SESSION_KEY, "1");
@@ -265,8 +282,6 @@ export async function recordPortfolioVisit() {
     const isNewVisitor = localStorage.getItem(VISITOR_UNIQUE_KEY) !== "1";
     if (isNewVisitor) localStorage.setItem(VISITOR_UNIQUE_KEY, "1");
 
-    const sb = await getSupabaseClient();
-    if (!sb) return;
     await sb.rpc("record_portfolio_visit", { is_new_visitor: isNewVisitor });
   } catch {
     // Fail silently if visits table/RPC hasn't been set up yet

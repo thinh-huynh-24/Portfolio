@@ -81,6 +81,11 @@ security definer
 set search_path = public
 as $$
 begin
+  -- Không đếm lượt truy cập của Admin
+  if auth.uid() = '1b3bc7d0-5a91-4fd4-8fd0-d7ab815ff08a'::uuid then
+    return;
+  end if;
+
   update public.portfolio_visits
   set
     total_visits = total_visits + 1,
