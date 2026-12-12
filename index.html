@@ -20,7 +20,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./css/style.css?v=33" />
+  <link rel="stylesheet" href="./css/style.css?v=34" />
   <script>
     if (localStorage.getItem("thinh_portfolio_theme") === "dark") {
       document.documentElement.setAttribute("data-theme", "dark");
@@ -178,6 +178,18 @@
             </form>
           </div>
         </div>
+
+        <button
+          type="button"
+          class="admin-visits-badge"
+          id="adminVisitsBadge"
+          hidden
+          title="Tổng lượt truy cập / Người truy cập duy nhất (chỉ Admin thấy — bấm để làm mới)"
+          aria-label="Số lượt truy cập"
+        >
+          <span class="visits-dot" aria-hidden="true"></span>
+          <span id="adminVisitsText">VISITS: --</span>
+        </button>
 
         <button type="button" class="admin-nav-btn" id="openLoginBtn">LOGIN</button>
         <button type="button" class="admin-nav-btn is-primary" id="openNewPostBtn" hidden>+ ĐĂNG BÀI</button>
@@ -847,6 +859,6 @@
     <div id="ytBgmPlayer"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=39"></script>
+  <script type="module" src="./js/app.js?v=41"></script>
 </body>
 </html>

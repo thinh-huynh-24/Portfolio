@@ -14,8 +14,10 @@ import {
   saveTabOrderToDB,
   uploadMediaFile,
   extractYouTubeId,
-} from "./storage.js?v=15";
-import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=29";
+  recordPortfolioVisit,
+  getPortfolioVisits,
+} from "./storage.js?v=17";
+import { initAdminEditor, sanitizeRichHtml } from "./editor.js?v=31";
 import { LANG_STORAGE_KEY, TRANSLATIONS, EN_CONTENT_MAP } from "./i18n.js?v=30";
 
 /* ==========================================================================
@@ -126,6 +128,8 @@ const aboutSkillsList = document.getElementById("aboutSkillsList");
 const journeyTimelineEl = document.getElementById("journeyTimeline");
 
 const footerPillsEl = document.getElementById("footerPills");
+const adminVisitsBadge = document.getElementById("adminVisitsBadge");
+const adminVisitsText = document.getElementById("adminVisitsText");
 
 // Modals
 const projectModalEl = document.getElementById("projectModal");
@@ -3182,6 +3186,29 @@ function initPixelMascot() {
   drawMascot();
 }
 
+async function refreshAdminVisitsBadge() {
+  if (!adminVisitsBadge || !adminVisitsText) return;
+  if (!isAdminLoggedIn) {
+    adminVisitsBadge.hidden = true;
+    return;
+  }
+  adminVisitsBadge.hidden = false;
+  const stats = await getPortfolioVisits();
+  if (!stats) {
+    adminVisitsText.textContent = "VISITS: --";
+    adminVisitsBadge.title =
+      "Chưa tạo bảng portfolio_visits trên Supabase (hãy chạy đoạn SQL trong supabase-setup.sql)";
+    return;
+  }
+  adminVisitsText.textContent = `VISITS: ${stats.total.toLocaleString()} (${stats.unique.toLocaleString()})`;
+  adminVisitsBadge.title = `Tổng lượt truy cập: ${stats.total.toLocaleString()} · Người duy nhất: ${stats.unique.toLocaleString()} (chỉ Admin thấy — bấm để làm mới)`;
+}
+
+adminVisitsBadge?.addEventListener("click", () => {
+  if (adminVisitsText) adminVisitsText.textContent = "VISITS: ...";
+  refreshAdminVisitsBadge();
+});
+
 /* ==========================================================================
    Bootstrap
    ========================================================================== */
@@ -3234,7 +3261,13 @@ async function bootstrap() {
       syncMusicAdminUI();
       renderTabs();
       renderProjects();
+      refreshAdminVisitsBadge();
     },
+  });
+
+  // Record 1 visit per browser session (write-only RPC; visitors cannot read the count)
+  recordPortfolioVisit().then(() => {
+    if (isAdminLoggedIn) refreshAdminVisitsBadge();
   });
 
   applyLanguage();

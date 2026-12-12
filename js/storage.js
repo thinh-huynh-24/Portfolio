@@ -250,6 +250,50 @@ export async function savePlaylistToDB(list) {
 }
 
 /* ==========================================================================
+   Visitor Counter (Write-only RPC for visitors, Admin-only SELECT via RLS)
+   ========================================================================== */
+const VISIT_SESSION_KEY = "thinh_portfolio_visit_counted";
+const VISITOR_UNIQUE_KEY = "thinh_portfolio_visitor_seen";
+
+export async function recordPortfolioVisit() {
+  if (!isSupabaseConfigured()) return;
+  try {
+    // Only count once per browser tab/session (refreshing won't spam)
+    if (sessionStorage.getItem(VISIT_SESSION_KEY) === "1") return;
+    sessionStorage.setItem(VISIT_SESSION_KEY, "1");
+
+    const isNewVisitor = localStorage.getItem(VISITOR_UNIQUE_KEY) !== "1";
+    if (isNewVisitor) localStorage.setItem(VISITOR_UNIQUE_KEY, "1");
+
+    const sb = await getSupabaseClient();
+    if (!sb) return;
+    await sb.rpc("record_portfolio_visit", { is_new_visitor: isNewVisitor });
+  } catch {
+    // Fail silently if visits table/RPC hasn't been set up yet
+  }
+}
+
+export async function getPortfolioVisits() {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const sb = await getSupabaseClient();
+    if (!sb) return null;
+    const { data, error } = await sb
+      .from("portfolio_visits")
+      .select("total_visits, unique_visitors")
+      .eq("id", 1)
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      total: Number(data.total_visits) || 0,
+      unique: Number(data.unique_visitors) || 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/* ==========================================================================
    Media Upload (Cloudinary Unsigned Preset when configured, else DataURL)
    ========================================================================== */
 export function fileToDataURL(file) {

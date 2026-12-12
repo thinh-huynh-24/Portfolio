@@ -600,6 +600,46 @@ body.has-custom-cursor.cursor-down .yorha-cursor-ring {
   display: none;
 }
 
+/* Admin-only Visitor Counter Badge */
+.admin-visits-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border-strong);
+  background: rgba(69, 65, 56, 0.08);
+  color: var(--ink);
+  padding: 7px 10px;
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-visits-badge:hover {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.admin-visits-badge[hidden] {
+  display: none;
+}
+
+.visits-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--coral);
+  flex-shrink: 0;
+}
+
+.admin-visits-badge:hover .visits-dot {
+  background: var(--bg);
+}
+
 /* YoRHa Day/Night Theme Toggle & Language Switcher Button */
 .theme-nav-btn,
 .lang-nav-btn {
